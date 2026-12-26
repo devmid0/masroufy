@@ -222,7 +222,9 @@
     'cash', 'bank', 'ewallet', 'card', 'mobile_wallet', 'instapay', 'credit', 'other'
   ]);
   const ALLOWED_COMMITMENT_KINDS = new Set(['bill', 'installment', 'subscription', 'rent']);
+  const ALLOWED_CURRENCIES = new Set(['EGP', 'SAR', 'AED', 'USD', 'EUR', 'GBP', 'KWD']);
   const MAX_MONEY = 1e8;
+  const MAX_RECEIPT_CHARS = 380000;
 
   class ValidationError extends Error {
     constructor(message, statusCode = 400) {
@@ -329,16 +331,18 @@
     assertNoPrototypePollution(input);
 
     const next = {
-      currency: typeof current.currency === 'string' ? current.currency : 'EGP',
+      currency: typeof current.currency === 'string' && ALLOWED_CURRENCIES.has(current.currency) ? current.currency : 'EGP',
       monthlyBudgetCap: Number.isFinite(current.monthlyBudgetCap) ? current.monthlyBudgetCap : 0,
+      monthlyCaps: isPlainObject(current.monthlyCaps) ? { ...current.monthlyCaps } : {},
       theme: current.theme === 'light' ? 'light' : 'dark'
     };
 
     if (input.currency !== undefined) {
-      if (input.currency !== 'EGP') {
-        throw new ValidationError('العملة المدعومة حالياً هي الجنيه المصري (EGP)', 400);
+      const cur = String(input.currency || '').trim().toUpperCase();
+      if (!ALLOWED_CURRENCIES.has(cur)) {
+        throw new ValidationError('العملة المختارة غير مدعومة', 400);
       }
-      next.currency = 'EGP';
+      next.currency = cur;
     }
 
     if (input.monthlyBudgetCap !== undefined) {
@@ -346,6 +350,33 @@
         allowZero: true,
         label: 'سقف المصروف الشهري'
       });
+    }
+
+    if (input.monthlyCaps !== undefined) {
+      if (!isPlainObject(input.monthlyCaps)) {
+        throw new ValidationError('سقوف الشهور غير صالحة', 400);
+      }
+      const cleanCaps = {};
+      for (const [ym, val] of Object.entries(input.monthlyCaps)) {
+        if (!isValidMonth(ym)) {
+          throw new ValidationError('صيغة الشهر في السقف المخصص غير صالحة (YYYY-MM)', 400);
+        }
+        const capVal = validateMoney(val, { allowZero: true, label: 'سقف الشهر المخصص' });
+        if (capVal > 0) cleanCaps[ym] = capVal;
+      }
+      next.monthlyCaps = cleanCaps;
+    }
+
+    if (input.monthCapUpdate !== undefined) {
+      if (!isPlainObject(input.monthCapUpdate) || !isValidMonth(input.monthCapUpdate.month)) {
+        throw new ValidationError('بيانات سقف الشهر المخصص غير صالحة', 400);
+      }
+      const capVal = validateMoney(input.monthCapUpdate.limit, { allowZero: true, label: 'سقف الشهر المخصص' });
+      if (capVal > 0) {
+        next.monthlyCaps[input.monthCapUpdate.month] = capVal;
+      } else {
+        delete next.monthlyCaps[input.monthCapUpdate.month];
+      }
     }
 
     if (input.theme !== undefined) {
@@ -441,7 +472,38 @@
     const note = toCleanString(input.note || '', 200);
     const recurring = Boolean(input.recurring);
 
-    return {
+    let currency = null;
+    let originalAmount = null;
+    let exchangeRate = null;
+    if (input.currency !== undefined && input.currency !== null && input.currency !== '') {
+      const cur = String(input.currency).trim().toUpperCase();
+      if (!ALLOWED_CURRENCIES.has(cur)) {
+        throw new ValidationError('عملة المعاملة غير مدعومة', 400);
+      }
+      currency = cur;
+    }
+    if (input.originalAmount !== undefined && input.originalAmount !== null && input.originalAmount !== '') {
+      originalAmount = validateMoney(input.originalAmount, { allowZero: false, label: 'المبلغ بالعملة الأصلية' });
+    }
+    if (input.exchangeRate !== undefined && input.exchangeRate !== null && input.exchangeRate !== '') {
+      const rateNum = Number(input.exchangeRate);
+      if (!Number.isFinite(rateNum) || rateNum <= 0 || rateNum > 100000) {
+        throw new ValidationError('سعر الصرف غير صالح', 400);
+      }
+      exchangeRate = Math.round(rateNum * 10000) / 10000;
+    }
+
+    let receiptImage = null;
+    if (input.receiptImage !== undefined && input.receiptImage !== null && input.receiptImage !== '') {
+      if (typeof input.receiptImage !== 'string' ||
+          input.receiptImage.length > MAX_RECEIPT_CHARS ||
+          !/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(input.receiptImage)) {
+        throw new ValidationError('صورة الفاتورة غير صالحة أو كبيرة جداً (الحد الأقصى ~250KB)', 400);
+      }
+      receiptImage = input.receiptImage;
+    }
+
+    const out = {
       id: existingId || (typeof input.id === 'string' && input.id.trim() ? input.id.trim().slice(0, 64) : generateId('tx')),
       type,
       amount,
@@ -454,6 +516,11 @@
       recurring,
       createdAt: typeof input.createdAt === 'string' ? input.createdAt : new Date().toISOString()
     };
+    if (currency) out.currency = currency;
+    if (originalAmount !== null) out.originalAmount = originalAmount;
+    if (exchangeRate !== null) out.exchangeRate = exchangeRate;
+    if (receiptImage) out.receiptImage = receiptImage;
+    return out;
   }
 
   function validateBudgetInput(input, existingId = null) {
@@ -468,12 +535,22 @@
 
     const limit = validateMoney(input.limit, { allowZero: false, label: 'حد الميزانية' });
 
-    return {
+    let month = null;
+    if (input.month !== undefined && input.month !== null && input.month !== '') {
+      if (!isValidMonth(input.month)) {
+        throw new ValidationError('صيغة شهر الميزانية غير صالحة (YYYY-MM)', 400);
+      }
+      month = input.month;
+    }
+
+    const out = {
       id: existingId || (typeof input.id === 'string' && input.id.trim() ? input.id.trim().slice(0, 64) : generateId('b')),
       category: input.category,
       limit,
       createdAt: typeof input.createdAt === 'string' ? input.createdAt : new Date().toISOString()
     };
+    if (month) out.month = month;
+    return out;
   }
 
   function validateGoalInput(input, existingId = null) {
@@ -614,15 +691,16 @@
     }
 
     const budgets = [];
-    const budgetCategories = new Set();
+    const budgetKeys = new Set();
     const budgetIds = new Set();
     for (const b of payload.budgets) {
       const cleanBudget = validateBudgetInput(b);
-      if (budgetIds.has(cleanBudget.id) || budgetCategories.has(cleanBudget.category)) {
+      const bKey = `${cleanBudget.category}::${cleanBudget.month || 'all'}`;
+      if (budgetIds.has(cleanBudget.id) || budgetKeys.has(bKey)) {
         throw new ValidationError('يوجد تكرار في الميزانيات أو التصنيفات', 400);
       }
       budgetIds.add(cleanBudget.id);
-      budgetCategories.add(cleanBudget.category);
+      budgetKeys.add(bKey);
       budgets.push(cleanBudget);
     }
 
@@ -904,10 +982,28 @@
       ? round2(monthExpense / elapsedDaysInMonth)
       : 0;
 
-    const budgetsSum = rawState.budgets.reduce((sum, b) => sum + b.limit, 0);
-    const effectiveMonthlyCap = rawState.settings.monthlyBudgetCap > 0
-      ? round2(rawState.settings.monthlyBudgetCap)
-      : round2(budgetsSum);
+    const activeBudgetByCategory = new Map();
+    for (const b of rawState.budgets) {
+      if (!b.month) {
+        activeBudgetByCategory.set(b.category, b);
+      }
+    }
+    for (const b of rawState.budgets) {
+      if (b.month === month) {
+        activeBudgetByCategory.set(b.category, b);
+      }
+    }
+    const activeRawBudgets = Array.from(activeBudgetByCategory.values());
+
+    const budgetsSum = activeRawBudgets.reduce((sum, b) => sum + b.limit, 0);
+    const customMonthCap = rawState.settings && rawState.settings.monthlyCaps && rawState.settings.monthlyCaps[month] > 0
+      ? rawState.settings.monthlyCaps[month]
+      : 0;
+    const effectiveMonthlyCap = customMonthCap > 0
+      ? round2(customMonthCap)
+      : (rawState.settings.monthlyBudgetCap > 0
+        ? round2(rawState.settings.monthlyBudgetCap)
+        : round2(budgetsSum));
 
     const safeToSpendDaily = effectiveMonthlyCap > 0 && remainingDaysInMonth > 0
       ? Math.max(0, round2((effectiveMonthlyCap - monthExpense) / remainingDaysInMonth))
@@ -958,7 +1054,7 @@
       expenseChangePercent: percentDelta(monthExpense, prevExpense)
     };
 
-    const budgets = rawState.budgets.map((b) => {
+    const budgets = activeRawBudgets.map((b) => {
       const cat = getCategoryById(b.category) || { label: b.category, color: '#94A3B8' };
       const spentEntry = catTotals.get(b.category);
       const spent = spentEntry ? round2(spentEntry.amount) : 0;
@@ -1790,7 +1886,9 @@
       // Budgets
       if (method === 'POST' && rawPathname === '/api/budgets') {
         const clean = validateBudgetInput(body);
-        const idx = state.budgets.findIndex((b) => b.category === clean.category);
+        const idx = state.budgets.findIndex(
+          (b) => b.category === clean.category && (b.month || null) === (clean.month || null)
+        );
         if (idx !== -1) {
           state.budgets[idx].limit = clean.limit;
           await persistMutation(state);

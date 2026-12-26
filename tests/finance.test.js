@@ -635,3 +635,62 @@ test('12. MasroufyCloud Supabase Auth header contract & Cloud Vault mutation par
   assert.equal(guestState.wallets.length, 1);
   assert.equal(guestState.transactions.length, 0);
 });
+
+test('13. Multi-currency travel tx, receipt attachment validation, and per-month custom budgets', async (t) => {
+  const { dir, dataFile, publicDir } = makeTempEnv();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  const srv = await startTestServer(dataFile, publicDir);
+  t.after(() => new Promise((resolve) => srv.server.close(resolve)));
+  const currentYm = getCurrentMonth();
+
+  // Base currency & per-month custom cap
+  const setRes = await apiJson(srv.port, 'PATCH', '/api/settings', {
+    currency: 'SAR',
+    monthCapUpdate: { month: currentYm, limit: 8000 }
+  });
+  assert.equal(setRes.status, 200);
+  assert.equal(setRes.json.settings.currency, 'SAR');
+  assert.equal(setRes.json.settings.monthlyCaps[currentYm], 8000);
+
+  // Per-month custom budget overrides general budget for currentYm
+  await apiJson(srv.port, 'POST', '/api/budgets', { category: 'food', limit: 1500 });
+  const monthBudgetRes = await apiJson(srv.port, 'POST', '/api/budgets', {
+    category: 'food',
+    limit: 2200,
+    month: currentYm
+  });
+  assert.equal(monthBudgetRes.status, 201);
+
+  const validReceipt = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/';
+  const badReceiptRes = await apiJson(srv.port, 'POST', '/api/transactions', {
+    type: 'expense',
+    amount: 100,
+    category: 'food',
+    walletId: 'w_cash',
+    date: `${currentYm}-02`,
+    receiptImage: 'javascript:alert(1)'
+  });
+  assert.equal(badReceiptRes.status, 400);
+
+  const fxTxRes = await apiJson(srv.port, 'POST', '/api/transactions', {
+    type: 'expense',
+    amount: 375,
+    currency: 'USD',
+    originalAmount: 100,
+    exchangeRate: 3.75,
+    category: 'food',
+    walletId: 'w_cash',
+    date: `${currentYm}-02`,
+    title: 'فندق سفر',
+    receiptImage: validReceipt
+  });
+  assert.equal(fxTxRes.status, 201);
+  assert.equal(fxTxRes.json.transaction.currency, 'USD');
+  assert.equal(fxTxRes.json.transaction.receiptImage, validReceipt);
+
+  const stateRes = await apiJson(srv.port, 'GET', `/api/state?month=${currentYm}`);
+  assert.equal(stateRes.json.kpis.effectiveMonthlyCap, 8000);
+  const foodBudget = stateRes.json.budgets.find((b) => b.category === 'food');
+  assert.equal(foodBudget.limit, 2200);
+});

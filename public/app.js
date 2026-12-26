@@ -29,6 +29,28 @@
   };
 
   const GUEST_MODE_KEY = 'masroufy_guest_mode_v1';
+  const REMINDER_STORAGE_KEY = 'masroufy_reminder_v1';
+  const APPLOCK_STORAGE_PREFIX = 'masroufy_applock_v1_';
+
+  const CURRENCY_SYMBOLS = {
+    EGP: 'ج.م',
+    SAR: 'ر.س',
+    AED: 'د.إ',
+    KWD: 'د.ك',
+    USD: '$',
+    EUR: '€',
+    GBP: '£'
+  };
+
+  const DEFAULT_RATES_TO_EGP = {
+    EGP: 1,
+    SAR: 13.3,
+    AED: 13.6,
+    KWD: 162,
+    USD: 50,
+    EUR: 54,
+    GBP: 63
+  };
 
   const appState = {
     data: null,
@@ -38,6 +60,8 @@
     authMode: 'signin',
     gateAuthMode: 'signin',
     guestMode: typeof sessionStorage !== 'undefined' && sessionStorage.getItem('masroufy_guest_mode_v1') === '1',
+    isUnlocked: false,
+    pendingReceiptDataUrl: null,
     deferredInstallPrompt: null,
     lastAutoSyncMs: 0,
     filters: {
@@ -46,7 +70,9 @@
       category: 'all',
       walletId: 'all',
       sort: 'date-desc',
-      monthOnly: true
+      monthOnly: true,
+      dateFrom: '',
+      dateTo: ''
     }
   };
 
@@ -65,15 +91,24 @@
     return typeof color === 'string' && /^#[0-9a-fA-F]{6}$/.test(color) ? color : fallback;
   }
 
-  function formatMoney(amount, withSign = false) {
+  function getBaseCurrency() {
+    return (appState.data && appState.data.settings && appState.data.settings.currency) || 'EGP';
+  }
+
+  function getCurrencyLabel(code = getBaseCurrency()) {
+    return CURRENCY_SYMBOLS[code] || code;
+  }
+
+  function formatMoney(amount, withSign = false, currencyCode = getBaseCurrency()) {
     const num = Number(amount) || 0;
+    const symbol = getCurrencyLabel(currencyCode);
     const absFormatted = Math.abs(num).toLocaleString('en-US', {
       minimumFractionDigits: num % 1 !== 0 ? 2 : 0,
       maximumFractionDigits: 2
     });
-    if (withSign && num > 0) return `+${absFormatted} ج.م`;
-    if (num < 0) return `-${absFormatted} ج.م`;
-    return `${absFormatted} ج.م`;
+    if (withSign && num > 0) return `+${absFormatted} ${symbol}`;
+    if (num < 0) return `-${absFormatted} ${symbol}`;
+    return `${absFormatted} ${symbol}`;
   }
 
   function formatNumberCompact(amount) {
@@ -743,11 +778,13 @@
 
   function getFilteredTransactions() {
     const list = appState.data ? appState.data.transactions : [];
-    const { search, type, category, walletId, sort, monthOnly } = appState.filters;
+    const { search, type, category, walletId, sort, monthOnly, dateFrom, dateTo } = appState.filters;
     const q = search.trim().toLowerCase();
 
     const filtered = list.filter((tx) => {
-      if (monthOnly && !tx.date.startsWith(appState.selectedMonth)) return false;
+      if (monthOnly && !dateFrom && !dateTo && !tx.date.startsWith(appState.selectedMonth)) return false;
+      if (dateFrom && tx.date < dateFrom) return false;
+      if (dateTo && tx.date > dateTo) return false;
       if (type !== 'all' && tx.type !== type) return false;
       if (category !== 'all' && tx.category !== category) return false;
       if (walletId !== 'all' && tx.walletId !== walletId && tx.toWalletId !== walletId) return false;
@@ -802,6 +839,13 @@
           ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>'
           : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3l4 4-4 4M3 7h18M7 21l-4-4 4-4M21 17H3"/></svg>');
 
+      const fxNote = tx.currency && tx.originalAmount && tx.currency !== getBaseCurrency()
+        ? `<span class="badge badge--info tabular">${escapeHtml(tx.originalAmount)} ${escapeHtml(tx.currency)}</span>`
+        : '';
+      const receiptBtn = tx.receiptImage
+        ? `<button type="button" class="tx-receipt-btn" data-view-receipt="${escapeHtml(tx.id)}" title="عرض صورة الفاتورة">فاتورة</button>`
+        : '';
+
       return `
         <article class="tx-row">
           <div class="tx-main">
@@ -811,6 +855,8 @@
                 <span>${escapeHtml(displayTitle)}</span>
                 <span class="badge badge--${escapeHtml(tx.type)}">${escapeHtml(typeLabel)}</span>
                 ${tx.recurring ? '<span class="badge badge--info">متكررة</span>' : ''}
+                ${fxNote}
+                ${receiptBtn}
               </div>
               <div class="tx-meta">
                 <span>${escapeHtml(tx.categoryLabel)}</span>
@@ -878,7 +924,16 @@
     $('budgetsTotalSpent').textContent = formatMoney(kpis.monthExpense);
     $('budgetsTotalRemaining').textContent = cap > 0 ? formatMoney(remaining) : '—';
     $('budgetsSafeDaily').textContent = cap > 0 ? formatMoney(kpis.safeToSpendDaily) : '—';
-    $('monthlyCapInput').value = settings.monthlyBudgetCap > 0 ? String(settings.monthlyBudgetCap) : '';
+
+    const scopeSelect = $('monthlyCapScopeSelect');
+    const customMonthCap = settings.monthlyCaps && settings.monthlyCaps[appState.selectedMonth];
+    if (scopeSelect) {
+      scopeSelect.value = customMonthCap > 0 ? 'month' : 'all';
+    }
+    const activeCapVal = scopeSelect && scopeSelect.value === 'month'
+      ? customMonthCap
+      : settings.monthlyBudgetCap;
+    $('monthlyCapInput').value = activeCapVal > 0 ? String(activeCapVal) : '';
 
     const grid = $('budgetsGrid');
     if (budgets.length === 0) {
@@ -902,6 +957,7 @@
               <div>
                 <h3 class="wallet-name">${escapeHtml(b.label)}</h3>
                 <span class="badge badge--${escapeHtml(b.status)}">${escapeHtml(statusLabels[b.status] || b.status)} · ${escapeHtml(b.percent)}%</span>
+                ${b.month ? `<span class="badge badge--info">شهر ${escapeHtml(formatMonthArabic(b.month))}</span>` : ''}
               </div>
             </div>
             <div class="tx-actions">
@@ -1020,6 +1076,13 @@
 
   function renderSettingsView() {
     const data = appState.data;
+    const currencySel = $('settingsCurrencySelect');
+    if (currencySel && data.settings) {
+      currencySel.value = data.settings.currency || 'EGP';
+    }
+    renderReminderSettings();
+    renderAppLockSettings();
+
     const summary = $('settingsStatsSummary');
     if (!summary) return;
 
@@ -1095,9 +1158,50 @@
     }
   }
 
+  function updateTxCurrencyPreview() {
+    const base = getBaseCurrency();
+    const curEl = $('txCurrencySelect');
+    const rateGroup = $('txExchangeRateGroup');
+    const rateInput = $('txExchangeRateInput');
+    const hintEl = $('txConvertedHint');
+    if (!curEl || !rateGroup) return;
+
+    const selectedCur = curEl.value || base;
+    const isForeign = selectedCur !== base;
+    rateGroup.classList.toggle('hidden', !isForeign);
+    if (!isForeign) return;
+
+    if (!rateInput.value || Number(rateInput.value) <= 0) {
+      const rateFrom = DEFAULT_RATES_TO_EGP[selectedCur] || 1;
+      const rateBase = DEFAULT_RATES_TO_EGP[base] || 1;
+      rateInput.value = String(Math.round((rateFrom / rateBase) * 10000) / 10000);
+    }
+    const rawAmt = Number($('txAmountInput').value) || 0;
+    const rate = Number(rateInput.value) || 1;
+    const converted = Math.round(rawAmt * rate * 100) / 100;
+    if (hintEl) {
+      hintEl.textContent = rawAmt > 0 ? `المعادل: ${formatMoney(converted)}` : '';
+    }
+  }
+
+  function setTxReceiptPreview(dataUrl) {
+    appState.pendingReceiptDataUrl = dataUrl || null;
+    const wrap = $('txReceiptPreviewWrap');
+    const img = $('txReceiptPreviewImg');
+    if (!wrap || !img) return;
+    if (dataUrl) {
+      img.src = dataUrl;
+      wrap.classList.remove('hidden');
+    } else {
+      img.removeAttribute('src');
+      wrap.classList.add('hidden');
+    }
+  }
+
   function openTxModal({ tx = null, defaultType = 'expense' } = {}) {
     $('txFormError').textContent = '';
     const wallets = appState.data ? appState.data.wallets : [];
+    const baseCur = getBaseCurrency();
     populateWalletSelect('txWalletSelect', tx ? tx.walletId : (wallets[0] && wallets[0].id));
     populateWalletSelect('txToWalletSelect', tx && tx.toWalletId ? tx.toWalletId : (wallets[1] && wallets[1].id));
 
@@ -1107,20 +1211,27 @@
       setTxModalType(tx.type);
       populateTxCategoryOptions(tx.type, tx.category);
       $('txTitleInput').value = tx.title || tx.note || '';
-      $('txAmountInput').value = String(tx.amount);
+      $('txCurrencySelect').value = tx.currency || baseCur;
+      $('txExchangeRateInput').value = tx.exchangeRate ? String(tx.exchangeRate) : '';
+      $('txAmountInput').value = String(tx.originalAmount && tx.currency && tx.currency !== baseCur ? tx.originalAmount : tx.amount);
       $('txDateInput').value = tx.date;
       $('txNoteInput').value = tx.note || '';
       $('txRecurringInput').checked = Boolean(tx.recurring);
+      setTxReceiptPreview(tx.receiptImage || null);
     } else {
       $('txModalTitle').textContent = defaultType === 'transfer' ? 'تحويل بين محفظتين' : 'إضافة معاملة';
       $('txIdInput').value = '';
       setTxModalType(defaultType);
       $('txTitleInput').value = '';
+      $('txCurrencySelect').value = baseCur;
+      $('txExchangeRateInput').value = '';
       $('txAmountInput').value = '';
       $('txDateInput').value = getTodayDate();
       $('txNoteInput').value = '';
       $('txRecurringInput').checked = false;
+      setTxReceiptPreview(null);
     }
+    updateTxCurrencyPreview();
 
     openModal('txModal');
   }
@@ -1159,10 +1270,16 @@
       $('budgetIdInput').value = budget.id;
       select.value = budget.category;
       $('budgetLimitInput').value = String(budget.limit);
+      if ($('budgetScopeSelect')) {
+        $('budgetScopeSelect').value = budget.month ? 'month' : 'all';
+      }
     } else {
       $('budgetModalTitle').textContent = 'تحديد ميزانية فئة';
       $('budgetIdInput').value = '';
       $('budgetLimitInput').value = '';
+      if ($('budgetScopeSelect')) {
+        $('budgetScopeSelect').value = 'all';
+      }
     }
     openModal('budgetModal');
   }
@@ -1244,7 +1361,8 @@
   }
 
   function exportTransactionsCsv(rows, filename) {
-    const headers = ['التاريخ', 'النوع', 'الوصف', 'الفئة', 'المحفظة', 'إلى محفظة', 'المبلغ (ج.م)', 'ملاحظة'];
+    const baseCur = getBaseCurrency();
+    const headers = ['التاريخ', 'النوع', 'الوصف', 'الفئة', 'المحفظة', 'إلى محفظة', `المبلغ (${baseCur})`, 'المبلغ الأصلي', 'العملة', 'ملاحظة'];
     const typeLabels = { expense: 'مصروف', income: 'دخل', transfer: 'تحويل' };
 
     const lines = [
@@ -1257,6 +1375,8 @@
         tx.walletName,
         tx.toWalletName || '',
         tx.amount,
+        tx.originalAmount || tx.amount,
+        tx.currency || baseCur,
         tx.note || ''
       ].map(escapeCsvCell).join(','))
     ];
@@ -1271,6 +1391,102 @@
     a.remove();
     URL.revokeObjectURL(url);
     showToast('تم تصدير ملف CSV بنجاح', 'success');
+  }
+
+  function escapeXml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function exportTransactionsExcel(rows, filename) {
+    const baseCur = getBaseCurrency();
+    const typeLabels = { expense: 'مصروف', income: 'دخل', transfer: 'تحويل' };
+    const headerCells = ['التاريخ', 'النوع', 'الوصف', 'الفئة', 'المحفظة', 'إلى محفظة', `المبلغ (${baseCur})`, 'العملة الأصلية', 'ملاحظة']
+      .map((h) => `<Cell ss:StyleID="hdr"><Data ss:Type="String">${escapeXml(h)}</Data></Cell>`).join('');
+
+    const bodyRows = rows.map((tx) => {
+      const cells = [
+        `<Cell><Data ss:Type="String">${escapeXml(tx.date)}</Data></Cell>`,
+        `<Cell><Data ss:Type="String">${escapeXml(typeLabels[tx.type] || tx.type)}</Data></Cell>`,
+        `<Cell><Data ss:Type="String">${escapeXml(tx.title || tx.note || tx.categoryLabel)}</Data></Cell>`,
+        `<Cell><Data ss:Type="String">${escapeXml(tx.categoryLabel)}</Data></Cell>`,
+        `<Cell><Data ss:Type="String">${escapeXml(tx.walletName)}</Data></Cell>`,
+        `<Cell><Data ss:Type="String">${escapeXml(tx.toWalletName || '')}</Data></Cell>`,
+        `<Cell><Data ss:Type="Number">${Number(tx.amount) || 0}</Data></Cell>`,
+        `<Cell><Data ss:Type="String">${escapeXml(tx.originalAmount ? `${tx.originalAmount} ${tx.currency || baseCur}` : baseCur)}</Data></Cell>`,
+        `<Cell><Data ss:Type="String">${escapeXml(tx.note || '')}</Data></Cell>`
+      ].join('');
+      return `<Row>${cells}</Row>`;
+    }).join('');
+
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+ <Styles>
+  <Style ss:ID="hdr"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#2D6A4F" ss:Pattern="Solid"/></Style>
+ </Styles>
+ <Worksheet ss:Name="Masroufy" ss:RightToLeft="1">
+  <Table>
+   <Row>${headerCells}</Row>
+   ${bodyRows}
+  </Table>
+ </Worksheet>
+</Workbook>`;
+
+    const blob = new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast('تم تصدير ملف Excel بنجاح', 'success');
+  }
+
+  function exportMonthlyPdfReport() {
+    const sheet = $('printReportSheet');
+    if (!sheet || !appState.data) return;
+    const { kpis, categoryBreakdown, wallets } = appState.data;
+    const rows = getFilteredTransactions();
+    const typeLabels = { expense: 'مصروف', income: 'دخل', transfer: 'تحويل' };
+
+    sheet.innerHTML = `
+      <div class="print-report-header">
+        <div>
+          <h1 style="margin:0;color:#2D6A4F;">تقرير مصروفي المالي — ${escapeHtml(formatMonthArabic(appState.selectedMonth))}</h1>
+          <p style="margin:4px 0 0;color:#4B5D52;">تاريخ التصدير: ${escapeHtml(getTodayDate())}</p>
+        </div>
+        <strong>مصروفي</strong>
+      </div>
+      <div class="print-kpi-grid">
+        <div class="print-kpi-box"><div>إجمالي الرصيد</div><strong>${escapeHtml(formatMoney(kpis.totalBalance))}</strong></div>
+        <div class="print-kpi-box"><div>دخل الشهر</div><strong>${escapeHtml(formatMoney(kpis.monthIncome))}</strong></div>
+        <div class="print-kpi-box"><div>مصاريف الشهر</div><strong>${escapeHtml(formatMoney(kpis.monthExpense))}</strong></div>
+        <div class="print-kpi-box"><div>صافي الشهر</div><strong>${escapeHtml(formatMoney(kpis.monthNet, true))}</strong></div>
+      </div>
+      <h3>توزيع المصروفات حسب الفئة</h3>
+      <table class="print-table">
+        <thead><tr><th>الفئة</th><th>المبلغ</th><th>النسبة</th></tr></thead>
+        <tbody>${categoryBreakdown.map((c) => `<tr><td>${escapeHtml(c.label)}</td><td>${escapeHtml(formatMoney(c.amount))}</td><td>${escapeHtml(c.percent)}%</td></tr>`).join('') || '<tr><td colspan="3">لا توجد مصاريف</td></tr>'}</tbody>
+      </table>
+      <h3>المحافظ</h3>
+      <table class="print-table">
+        <thead><tr><th>المحفظة</th><th>الرصيد الحالي</th></tr></thead>
+        <tbody>${wallets.map((w) => `<tr><td>${escapeHtml(w.name)}</td><td>${escapeHtml(formatMoney(w.balance))}</td></tr>`).join('')}</tbody>
+      </table>
+      <h3>سجل المعاملات (${rows.length})</h3>
+      <table class="print-table">
+        <thead><tr><th>التاريخ</th><th>النوع</th><th>الوصف</th><th>الفئة</th><th>المحفظة</th><th>المبلغ</th></tr></thead>
+        <tbody>${rows.map((tx) => `<tr><td>${escapeHtml(tx.date)}</td><td>${escapeHtml(typeLabels[tx.type] || tx.type)}</td><td>${escapeHtml(tx.title || tx.note || tx.categoryLabel)}</td><td>${escapeHtml(tx.categoryLabel)}</td><td>${escapeHtml(tx.walletName)}</td><td>${escapeHtml(formatMoney(tx.amount))}</td></tr>`).join('') || '<tr><td colspan="6">لا توجد معاملات</td></tr>'}</tbody>
+      </table>
+    `;
+    window.print();
   }
 
   // ==================== Event Bindings ====================
@@ -1383,6 +1599,20 @@
       renderTransactionsView();
     });
 
+    if ($('txDateFromFilter')) {
+      $('txDateFromFilter').addEventListener('change', (e) => {
+        appState.filters.dateFrom = e.target.value;
+        renderTransactionsView();
+      });
+    }
+
+    if ($('txDateToFilter')) {
+      $('txDateToFilter').addEventListener('change', (e) => {
+        appState.filters.dateTo = e.target.value;
+        renderTransactionsView();
+      });
+    }
+
     $('txResetFiltersBtn').addEventListener('click', () => {
       appState.filters = {
         search: '',
@@ -1390,7 +1620,9 @@
         category: 'all',
         walletId: 'all',
         sort: 'date-desc',
-        monthOnly: true
+        monthOnly: true,
+        dateFrom: '',
+        dateTo: ''
       };
       $('txSearchInput').value = '';
       $('txTypeFilter').value = 'all';
@@ -1398,6 +1630,8 @@
       $('txWalletFilter').value = 'all';
       $('txSortSelect').value = 'date-desc';
       $('txMonthOnlyToggle').checked = true;
+      if ($('txDateFromFilter')) $('txDateFromFilter').value = '';
+      if ($('txDateToFilter')) $('txDateToFilter').value = '';
       renderTransactionsView();
     });
 
@@ -1406,10 +1640,44 @@
       exportTransactionsCsv(rows, `masroufy-transactions-${appState.selectedMonth}.csv`);
     });
 
+    if ($('exportExcelBtn')) {
+      $('exportExcelBtn').addEventListener('click', () => {
+        const rows = getFilteredTransactions();
+        exportTransactionsExcel(rows, `masroufy-transactions-${appState.selectedMonth}.xls`);
+      });
+    }
+
+    if ($('exportPdfBtn')) {
+      $('exportPdfBtn').addEventListener('click', exportMonthlyPdfReport);
+    }
+
     $('exportAllCsvBtn').addEventListener('click', () => {
       const rows = appState.data ? appState.data.transactions : [];
       exportTransactionsCsv(rows, `masroufy-all-transactions-${getTodayDate()}.csv`);
     });
+
+    if ($('exportExcelSettingsBtn')) {
+      $('exportExcelSettingsBtn').addEventListener('click', () => {
+        const rows = appState.data ? appState.data.transactions : [];
+        exportTransactionsExcel(rows, `masroufy-all-transactions-${getTodayDate()}.xls`);
+      });
+    }
+
+    if ($('exportPdfSettingsBtn')) {
+      $('exportPdfSettingsBtn').addEventListener('click', exportMonthlyPdfReport);
+    }
+
+    if ($('settingsCurrencySelect')) {
+      $('settingsCurrencySelect').addEventListener('change', async (e) => {
+        try {
+          await apiRequest('/api/settings', { method: 'PATCH', body: { currency: e.target.value } });
+          await loadState();
+          showToast('تم تحديث العملة الأساسية للتقارير', 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+    }
 
     $('monthlyCapForm').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1418,13 +1686,17 @@
         showToast('اكتب رقماً صحيحاً للسقف الشهري', 'error');
         return;
       }
+      const scope = $('monthlyCapScopeSelect') ? $('monthlyCapScopeSelect').value : 'all';
+      const body = scope === 'month'
+        ? { monthCapUpdate: { month: appState.selectedMonth, limit: val } }
+        : { monthlyBudgetCap: val };
       try {
         await apiRequest('/api/settings', {
           method: 'PATCH',
-          body: { monthlyBudgetCap: val }
+          body
         });
         await loadState();
-        showToast('تم حفظ السقف الشهري بنجاح', 'success');
+        showToast(scope === 'month' ? 'تم تخصيص سقف الشهر المحدد بنجاح' : 'تم حفظ السقف الشهري العام بنجاح', 'success');
       } catch (err) {
         showToast(err.message, 'error');
       }
@@ -1533,7 +1805,7 @@
       const id = $('txIdInput').value;
       const type = $('txTypeInput').value;
       const title = $('txTitleInput').value.trim();
-      const amount = Number($('txAmountInput').value);
+      const rawAmount = Number($('txAmountInput').value);
       const date = $('txDateInput').value;
       const category = type === 'transfer' ? 'transfer' : $('txCategorySelect').value;
       const walletId = $('txWalletSelect').value;
@@ -1541,7 +1813,7 @@
       const note = $('txNoteInput').value.trim();
       const recurring = $('txRecurringInput').checked;
 
-      if (!Number.isFinite(amount) || amount <= 0) {
+      if (!Number.isFinite(rawAmount) || rawAmount <= 0) {
         errEl.textContent = 'اكتب مبلغاً أكبر من صفر';
         return;
       }
@@ -1550,16 +1822,53 @@
         return;
       }
 
+      const baseCur = getBaseCurrency();
+      const txCur = ($('txCurrencySelect') && $('txCurrencySelect').value) || baseCur;
+      const isForeign = txCur !== baseCur;
+      const rate = isForeign ? Number($('txExchangeRateInput').value) : 1;
+      if (isForeign && (!Number.isFinite(rate) || rate <= 0)) {
+        errEl.textContent = 'اكتب سعر صرف صحيح للعملة';
+        return;
+      }
+      const amount = isForeign ? Math.round(rawAmount * rate * 100) / 100 : rawAmount;
+      const payload = {
+        type,
+        amount,
+        category,
+        walletId,
+        toWalletId,
+        date,
+        title,
+        note,
+        recurring,
+        currency: txCur,
+        originalAmount: isForeign ? rawAmount : null,
+        exchangeRate: isForeign ? rate : null,
+        receiptImage: appState.pendingReceiptDataUrl || null
+      };
+
       const submitBtn = $('txSubmitBtn');
       submitBtn.disabled = true;
       try {
         await apiRequest(id ? `/api/transactions/${encodeURIComponent(id)}` : '/api/transactions', {
           method: id ? 'PUT' : 'POST',
-          body: { type, amount, category, walletId, toWalletId, date, title, note, recurring }
+          body: payload
         });
         closeModal('txModal');
         await loadState(date.slice(0, 7));
         showToast(id ? 'تم تعديل المعاملة بنجاح' : 'تمت إضافة المعاملة بنجاح', 'success');
+
+        if (type === 'expense' && appState.data) {
+          const hitBudget = (appState.data.budgets || []).find((b) => b.category === category);
+          if (hitBudget && hitBudget.status === 'exceeded') {
+            showToast(`تنبيه: تجاوزت ميزانية ${hitBudget.label} (${hitBudget.percent}%)!`, 'error');
+          } else if (hitBudget && hitBudget.status === 'warning') {
+            showToast(`تنبيه: اقتربت من حد ميزانية ${hitBudget.label} (${hitBudget.percent}%)`, 'info');
+          } else if (appState.data.kpis.effectiveMonthlyCap > 0 && appState.data.kpis.monthExpense > appState.data.kpis.effectiveMonthlyCap) {
+            showToast('تنبيه: مصاريف الشهر تجاوزت السقف الشهري المحدد!', 'error');
+          }
+          checkDailyReminder();
+        }
       } catch (err) {
         errEl.textContent = err.message;
       } finally {
@@ -1608,6 +1917,8 @@
       const id = $('budgetIdInput').value;
       const category = $('budgetCategorySelect').value;
       const limit = Number($('budgetLimitInput').value);
+      const scope = $('budgetScopeSelect') ? $('budgetScopeSelect').value : 'all';
+      const month = scope === 'month' ? appState.selectedMonth : null;
 
       if (!Number.isFinite(limit) || limit <= 0) {
         errEl.textContent = 'اكتب حداً شهرياً أكبر من صفر';
@@ -1619,7 +1930,7 @@
       try {
         await apiRequest(id ? `/api/budgets/${encodeURIComponent(id)}` : '/api/budgets', {
           method: id ? 'PUT' : 'POST',
-          body: { category, limit }
+          body: { category, limit, month }
         });
         closeModal('budgetModal');
         await loadState();
@@ -1739,6 +2050,15 @@
     document.addEventListener('click', async (e) => {
       const target = e.target.closest('button');
       if (!target || !appState.data) return;
+
+      if (target.dataset.viewReceipt) {
+        const tx = appState.data.transactions.find((t) => t.id === target.dataset.viewReceipt);
+        if (tx && tx.receiptImage && $('receiptModalImg')) {
+          $('receiptModalImg').src = tx.receiptImage;
+          openModal('receiptPreviewModal');
+        }
+        return;
+      }
 
       if (target.dataset.editTx) {
         const tx = appState.data.transactions.find((t) => t.id === target.dataset.editTx);
@@ -2330,12 +2650,500 @@
     }
   }
 
+  // ==================== Voice Entry, Receipt Compression, Reminder & App Lock ====================
+  function normalizeArabicDigits(str) {
+    return String(str || '').replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  }
+
+  function parseArabicVoiceCommand(transcript) {
+    const raw = normalizeArabicDigits(transcript).trim();
+    const lower = raw.toLowerCase();
+
+    let type = 'expense';
+    if (/(قبضت|استلمت|دخل|مرتب|بونص|مكاف|ارباح|عائد|فريلانس)/.test(lower)) {
+      type = 'income';
+    } else if (/(حولت|تحويل)/.test(lower)) {
+      type = 'transfer';
+    }
+
+    const numMatch = raw.match(/(\d+(?:[.,]\d+)?)/);
+    const amount = numMatch ? Number(numMatch[1].replace(',', '.')) : null;
+
+    let category = type === 'income' ? 'other_income' : 'other_expense';
+    if (type === 'income') {
+      if (/(مرتب|راتب)/.test(lower)) category = 'salary';
+      else if (/(فريلانس|شغل حر|مشروع)/.test(lower)) category = 'freelance';
+      else if (/(بونص|مكاف)/.test(lower)) category = 'bonus';
+      else if (/(استثمار|عائد|فائده|فائدة)/.test(lower)) category = 'investment';
+    } else if (type === 'expense') {
+      if (/(اكل|أكل|غداء|عشاء|فطار|مطعم|قهوه|قهوة|كافيه|سندوتش|كشري|شاي)/.test(lower)) category = 'food';
+      else if (/(سوبر|ماركت|مقاضي|خضار|فاكهه|فاكهة|بقالة|عيش)/.test(lower)) category = 'groceries';
+      else if (/(مواصلات|بنزين|اوبر|أوبر|كريم|مترو|تاكسي|ميكروباص|تذكرة)/.test(lower)) category = 'transport';
+      else if (/(فاتور|كهرباء|نت|انترنت|إنترنت|غاز|ميه|مياه|شحن|باقه|باقة)/.test(lower)) category = 'bills';
+      else if (/(ايجار|إيجار|سكن|شقة)/.test(lower)) category = 'housing';
+      else if (/(دواء|صيدلية|دكتور|كشف|علاج|مستشفى|صحة)/.test(lower)) category = 'health';
+      else if (/(لبس|هدوم|شراء|مشتريات|حذاء|بنطلون)/.test(lower)) category = 'shopping';
+      else if (/(خروج|سينما|فسحه|فسحة|ترفيه|كافيه)/.test(lower)) category = 'entertainment';
+      else if (/(كورس|تعليم|كتاب|جامعة|مدرسة)/.test(lower)) category = 'education';
+      else if (/(قسط|اقساط|أقساط|التزام)/.test(lower)) category = 'installments';
+      else if (/(ادخار|تحويش|هدف)/.test(lower)) category = 'savings';
+    }
+
+    const title = raw
+      .replace(/(\d+(?:[.,]\d+)?)/g, '')
+      .replace(/(جنيه|ج\.م|ريال|دولار|درهم|صرفت|دفعت|اشتريت|قبضت|استلمت)/g, '')
+      .replace(/\s+/g, ' ')
+      .trim() || raw;
+
+    return { type, amount, category, title };
+  }
+
+  function compressReceiptFile(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !file.type || !file.type.startsWith('image/')) {
+        reject(new Error('اختر ملف صورة صالح للفاتورة'));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('تعذر قراءة صورة الفاتورة'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('تعذر معالجة صورة الفاتورة'));
+        img.onload = () => {
+          const maxWidth = 900;
+          const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.68);
+          if (dataUrl.length > 360000) {
+            resolve(canvas.toDataURL('image/jpeg', 0.48));
+          } else {
+            resolve(dataUrl);
+          }
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function bindVoiceReceiptAndCurrency() {
+    const curSel = $('txCurrencySelect');
+    const rateInput = $('txExchangeRateInput');
+    const amtInput = $('txAmountInput');
+    if (curSel) {
+      curSel.addEventListener('change', () => {
+        if (rateInput) rateInput.value = '';
+        updateTxCurrencyPreview();
+      });
+    }
+    if (rateInput) rateInput.addEventListener('input', updateTxCurrencyPreview);
+    if (amtInput) amtInput.addEventListener('input', updateTxCurrencyPreview);
+
+    const receiptInput = $('txReceiptInput');
+    if (receiptInput) {
+      receiptInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+        try {
+          const dataUrl = await compressReceiptFile(file);
+          setTxReceiptPreview(dataUrl);
+          showToast('تم إرفاق وضغط صورة الفاتورة بنجاح', 'success');
+        } catch (err) {
+          showToast(err.message || 'تعذر إرفاق الصورة', 'error');
+        }
+      });
+    }
+    const removeReceiptBtn = $('txReceiptRemoveBtn');
+    if (removeReceiptBtn) {
+      removeReceiptBtn.addEventListener('click', () => setTxReceiptPreview(null));
+    }
+
+    const voiceBtn = $('txVoiceBtn');
+    const voiceStatus = $('txVoiceStatus');
+    if (voiceBtn) {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        voiceBtn.addEventListener('click', () => {
+          showToast('الإدخال الصوتي غير مدعوم في هذا المتصفح (جرّب Chrome أو Edge)', 'info');
+        });
+      } else {
+        voiceBtn.addEventListener('click', () => {
+          const rec = new SpeechRec();
+          rec.lang = 'ar-EG';
+          rec.interimResults = false;
+          rec.maxAlternatives = 1;
+          voiceBtn.classList.add('is-listening');
+          if (voiceStatus) voiceStatus.textContent = 'تحدث الآن... (مثال: صرفت 150 جنيه أكل)';
+
+          rec.onresult = (event) => {
+            const transcript = event.results && event.results[0] && event.results[0][0]
+              ? event.results[0][0].transcript
+              : '';
+            if (!transcript) return;
+            const parsed = parseArabicVoiceCommand(transcript);
+            setTxModalType(parsed.type);
+            if (parsed.type !== 'transfer') {
+              populateTxCategoryOptions(parsed.type, parsed.category);
+            }
+            if (parsed.amount && parsed.amount > 0) {
+              $('txAmountInput').value = String(parsed.amount);
+              updateTxCurrencyPreview();
+            }
+            if (parsed.title) {
+              $('txTitleInput').value = parsed.title;
+            }
+            if (voiceStatus) voiceStatus.textContent = `سمعت: "${transcript}"`;
+            showToast('تم تعبئة المعاملة من صوتك — راجعها واضغط حفظ', 'success');
+          };
+          rec.onerror = () => {
+            if (voiceStatus) voiceStatus.textContent = 'تعذر سماع الصوت، حاول مرة أخرى';
+          };
+          rec.onend = () => {
+            voiceBtn.classList.remove('is-listening');
+          };
+          try {
+            rec.start();
+          } catch {
+            voiceBtn.classList.remove('is-listening');
+          }
+        });
+      }
+    }
+  }
+
+  function getReminderConfig() {
+    try {
+      const raw = localStorage.getItem(REMINDER_STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch { /* ignore */ }
+    return { enabled: false, time: '21:00', lastNotifiedDate: '' };
+  }
+
+  function saveReminderConfig(cfg) {
+    try {
+      localStorage.setItem(REMINDER_STORAGE_KEY, JSON.stringify(cfg));
+    } catch { /* ignore */ }
+  }
+
+  function renderReminderSettings() {
+    const cfg = getReminderConfig();
+    if ($('reminderEnabledInput')) $('reminderEnabledInput').checked = Boolean(cfg.enabled);
+    if ($('reminderTimeInput')) $('reminderTimeInput').value = cfg.time || '21:00';
+    const hint = $('reminderPermHint');
+    if (hint) {
+      if (!('Notification' in window)) {
+        hint.textContent = 'سيظهر التذكير داخل التطبيق تلقائياً عند فتحه بعد الموعد المحدد.';
+      } else if (Notification.permission === 'granted') {
+        hint.textContent = 'إشعارات المتصفح مفعّلة بنجاح.';
+      } else if (Notification.permission === 'denied') {
+        hint.textContent = 'إشعارات المتصفح محجوبة — سيظهر التذكير داخل التطبيق تلقائياً.';
+      } else {
+        hint.textContent = 'يمكنك تفعيل إشعارات المتصفح أو الاكتفاء بالتنبيه داخل التطبيق.';
+      }
+    }
+  }
+
+  function checkDailyReminder() {
+    const cfg = getReminderConfig();
+    const banner = $('dailyReminderBanner');
+    if (!cfg.enabled || !appState.data) {
+      if (banner) banner.classList.add('hidden');
+      return;
+    }
+    const today = getTodayDate();
+    const hasTxToday = (appState.data.transactions || []).some((tx) => tx.date === today);
+    if (hasTxToday) {
+      if (banner) banner.classList.add('hidden');
+      return;
+    }
+
+    const now = new Date();
+    const [hh, mm] = String(cfg.time || '21:00').split(':').map(Number);
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const targetMin = (Number.isFinite(hh) ? hh : 21) * 60 + (Number.isFinite(mm) ? mm : 0);
+
+    if (nowMin >= targetMin) {
+      if (banner && appState.reminderDismissedDate !== today) {
+        banner.classList.remove('hidden');
+      }
+      if (cfg.lastNotifiedDate !== today && 'Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification('تذكير مصروفي اليومي', {
+            body: 'لم تسجّل مصاريف اليوم بعد — سجلها الآن في ثوانٍ.',
+            icon: 'icons/icon-192.png'
+          });
+          cfg.lastNotifiedDate = today;
+          saveReminderConfig(cfg);
+        } catch { /* ignore */ }
+      }
+    }
+  }
+
+  function bindReminderControls() {
+    const saveBtn = $('reminderSaveBtn');
+    const toggle = $('reminderEnabledInput');
+    const timeEl = $('reminderTimeInput');
+    const permBtn = $('reminderPermBtn');
+
+    const persistReminder = () => {
+      const cfg = getReminderConfig();
+      cfg.enabled = Boolean(toggle && toggle.checked);
+      cfg.time = (timeEl && timeEl.value) || '21:00';
+      saveReminderConfig(cfg);
+      checkDailyReminder();
+    };
+
+    if (toggle) toggle.addEventListener('change', persistReminder);
+    if (saveBtn) {
+      saveBtn.addEventListener('click', () => {
+        persistReminder();
+        showToast('تم حفظ موعد التذكير اليومي', 'success');
+      });
+    }
+    if (permBtn && 'Notification' in window) {
+      permBtn.addEventListener('click', async () => {
+        const perm = await Notification.requestPermission();
+        renderReminderSettings();
+        showToast(perm === 'granted' ? 'تم تفعيل إشعارات المتصفح' : 'سيعمل التذكير داخل التطبيق', 'info');
+      });
+    } else if (permBtn) {
+      permBtn.classList.add('hidden');
+    }
+
+    if ($('reminderBannerLogBtn')) {
+      $('reminderBannerLogBtn').addEventListener('click', () => openTxModal());
+    }
+    if ($('reminderBannerDismissBtn')) {
+      $('reminderBannerDismissBtn').addEventListener('click', () => {
+        appState.reminderDismissedDate = getTodayDate();
+        if ($('dailyReminderBanner')) $('dailyReminderBanner').classList.add('hidden');
+      });
+    }
+    setInterval(checkDailyReminder, 60000);
+  }
+
+  async function hashPin(pin) {
+    const data = new TextEncoder().encode(`masroufy-pin-v1:${pin}`);
+    if (window.crypto && window.crypto.subtle) {
+      const buf = await window.crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    return btoa(String(pin));
+  }
+
+  function getAppLockKey() {
+    const cloud = window.MasroufyCloud;
+    const status = cloud ? cloud.getStatus() : null;
+    const scope = status && status.isAuthenticated && status.user ? status.user.id : 'guest';
+    return `${APPLOCK_STORAGE_PREFIX}${scope}`;
+  }
+
+  function getAppLockConfig() {
+    try {
+      const raw = localStorage.getItem(getAppLockKey());
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveAppLockConfig(cfg) {
+    try {
+      if (cfg) localStorage.setItem(getAppLockKey(), JSON.stringify(cfg));
+      else localStorage.removeItem(getAppLockKey());
+    } catch { /* ignore */ }
+  }
+
+  async function renderAppLockSettings() {
+    const cfg = getAppLockConfig();
+    const statusEl = $('appLockStatusText');
+    const disableBtn = $('disablePinBtn');
+    const bioBtn = $('biometricEnableBtn');
+    const lockTopBtn = $('appLockBtn');
+
+    if (lockTopBtn) lockTopBtn.classList.toggle('hidden', !cfg || !cfg.pinHash);
+    if (disableBtn) disableBtn.classList.toggle('hidden', !cfg || !cfg.pinHash);
+    if (statusEl) {
+      statusEl.textContent = cfg && cfg.pinHash
+        ? (cfg.biometricId ? 'القفل مفعّل (رمز سري PIN + بصمة الجهاز)' : 'القفل مفعّل برمز سري PIN')
+        : 'القفل غير مفعل حالياً';
+    }
+
+    if (bioBtn && cfg && cfg.pinHash && window.PublicKeyCredential &&
+        typeof window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function') {
+      try {
+        const avail = await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+        bioBtn.classList.toggle('hidden', !avail);
+        bioBtn.textContent = cfg.biometricId ? 'البصمة مفعلة ✓' : 'تفعيل البصمة / قفل الجهاز';
+      } catch {
+        bioBtn.classList.add('hidden');
+      }
+    } else if (bioBtn) {
+      bioBtn.classList.add('hidden');
+    }
+  }
+
+  function evaluateAppLock() {
+    const cfg = getAppLockConfig();
+    const overlay = $('appLockOverlay');
+    const bioBtn = $('lockBiometricBtn');
+    const lockTopBtn = $('appLockBtn');
+    if (lockTopBtn) lockTopBtn.classList.toggle('hidden', !cfg || !cfg.pinHash);
+
+    if (!overlay) return false;
+    if (cfg && cfg.pinHash && !appState.isUnlocked) {
+      overlay.classList.remove('hidden');
+      if (bioBtn) bioBtn.classList.toggle('hidden', !cfg.biometricId || !window.PublicKeyCredential);
+      return true;
+    }
+    overlay.classList.add('hidden');
+    return false;
+  }
+
+  function bindAppLockControls() {
+    const savePinBtn = $('savePinBtn');
+    const disablePinBtn = $('disablePinBtn');
+    const bioEnableBtn = $('biometricEnableBtn');
+    const appLockBtn = $('appLockBtn');
+    const lockForm = $('appLockForm');
+    const lockBioBtn = $('lockBiometricBtn');
+    const lockSignOutBtn = $('lockSignOutBtn');
+
+    if (savePinBtn) {
+      savePinBtn.addEventListener('click', async () => {
+        const pin = ($('pinSetupInput').value || '').trim();
+        if (!/^\d{4,6}$/.test(pin)) {
+          showToast('أدخل رمزاً مكوناً من 4 إلى 6 أرقام فقط', 'error');
+          return;
+        }
+        const pinHash = await hashPin(pin);
+        const prev = getAppLockConfig() || {};
+        saveAppLockConfig({ ...prev, pinHash });
+        $('pinSetupInput').value = '';
+        appState.isUnlocked = true;
+        await renderAppLockSettings();
+        showToast('تم تفعيل رمز حماية التطبيق بنجاح', 'success');
+      });
+    }
+
+    if (disablePinBtn) {
+      disablePinBtn.addEventListener('click', async () => {
+        saveAppLockConfig(null);
+        await renderAppLockSettings();
+        showToast('تم إلغاء قفل التطبيق', 'info');
+      });
+    }
+
+    if (bioEnableBtn) {
+      bioEnableBtn.addEventListener('click', async () => {
+        const cfg = getAppLockConfig();
+        if (!cfg || !cfg.pinHash) return;
+        try {
+          const challenge = new Uint8Array(16);
+          window.crypto.getRandomValues(challenge);
+          const userId = new Uint8Array(16);
+          window.crypto.getRandomValues(userId);
+          const cred = await navigator.credentials.create({
+            publicKey: {
+              challenge,
+              rp: { name: 'مصروفي' },
+              user: { id: userId, name: 'masroufy-user', displayName: 'مستخدم مصروفي' },
+              pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+              authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+              timeout: 60000
+            }
+          });
+          if (cred && cred.rawId) {
+            const credId = btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
+            saveAppLockConfig({ ...cfg, biometricId: credId });
+            await renderAppLockSettings();
+            showToast('تم تفعيل الفتح بالبصمة / قفل الجهاز بنجاح', 'success');
+          }
+        } catch {
+          showToast('تعذر تفعيل البصمة على هذا الجهاز — سيستمر القفل بالرمز السري PIN', 'info');
+        }
+      });
+    }
+
+    if (appLockBtn) {
+      appLockBtn.addEventListener('click', () => {
+        appState.isUnlocked = false;
+        if ($('lockPinInput')) $('lockPinInput').value = '';
+        if ($('lockError')) $('lockError').textContent = '';
+        evaluateAppLock();
+      });
+    }
+
+    if (lockForm) {
+      lockForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const cfg = getAppLockConfig();
+        if (!cfg || !cfg.pinHash) {
+          appState.isUnlocked = true;
+          evaluateAppLock();
+          return;
+        }
+        const pin = ($('lockPinInput').value || '').trim();
+        const hashed = await hashPin(pin);
+        if (hashed === cfg.pinHash) {
+          appState.isUnlocked = true;
+          $('lockPinInput').value = '';
+          $('lockError').textContent = '';
+          evaluateAppLock();
+        } else {
+          $('lockError').textContent = 'رمز الحماية غير صحيح';
+        }
+      });
+    }
+
+    if (lockBioBtn) {
+      lockBioBtn.addEventListener('click', async () => {
+        const cfg = getAppLockConfig();
+        if (!cfg || !cfg.biometricId || !navigator.credentials) return;
+        try {
+          const challenge = new Uint8Array(16);
+          window.crypto.getRandomValues(challenge);
+          const rawId = Uint8Array.from(atob(cfg.biometricId), (c) => c.charCodeAt(0));
+          await navigator.credentials.get({
+            publicKey: {
+              challenge,
+              allowCredentials: [{ type: 'public-key', id: rawId }],
+              userVerification: 'required',
+              timeout: 60000
+            }
+          });
+          appState.isUnlocked = true;
+          $('lockError').textContent = '';
+          evaluateAppLock();
+        } catch {
+          $('lockError').textContent = 'لم تكتمل المصادقة الحيوية — أدخل الرمز السري PIN';
+        }
+      });
+    }
+
+    if (lockSignOutBtn) {
+      lockSignOutBtn.addEventListener('click', async () => {
+        appState.isUnlocked = true;
+        evaluateAppLock();
+        await handleCloudSignOut();
+      });
+    }
+  }
+
   async function init() {
     bindNavigationAndShell();
     bindFiltersAndSettings();
     bindForms();
     bindDelegatedActions();
     bindCloudAndPwa();
+    bindVoiceReceiptAndCurrency();
+    bindReminderControls();
+    bindAppLockControls();
 
     try {
       if (window.MasroufyCloud) {
@@ -2344,7 +3152,9 @@
         const isGated = updateAuthGateVisibility();
         if (isGated) return;
       }
+      evaluateAppLock();
       await loadState();
+      checkDailyReminder();
     } catch (err) {
       showToast(err.message || 'تعذر تحميل البيانات من السيرفر', 'error');
     }

@@ -328,7 +328,9 @@ function createServer(options = {}) {
         const body = await readJsonBody(req);
         const result = await store.mutate((state) => {
           const clean = validateBudgetInput(body);
-          const idx = state.budgets.findIndex((b) => b.category === clean.category);
+          const idx = state.budgets.findIndex(
+            (b) => b.category === clean.category && (b.month || null) === (clean.month || null)
+          );
           if (idx !== -1) {
             state.budgets[idx].limit = clean.limit;
             return { state, payload: { budget: state.budgets[idx], updated: true } };
