@@ -3139,6 +3139,10 @@ select.form-control {
     padding-bottom: 92px;
   }
 
+  .toast-container {
+    bottom: 84px;
+  }
+
   .mobile-bottom-nav {
     position: fixed;
     inset-inline: 0;
