@@ -13,7 +13,7 @@
 
   const STORAGE_KEYS = Object.freeze({
     SESSION: 'masroufy_supabase_session_v1',
-    STANDALONE_VAULT: 'masroufy_standalone_vault_v1',
+    STANDALONE_VAULT: 'masroufy_standalone_vault_v2',
     VAULT_CACHE_PREFIX: 'masroufy_vault_cache_',
     PENDING_SYNC_PREFIX: 'masroufy_pending_sync_',
     LAST_SYNC_PREFIX: 'masroufy_last_sync_'
@@ -1249,8 +1249,10 @@
     }
 
     async function probeLocalBackend() {
+      const hostname = typeof window !== 'undefined' && window.location ? window.location.hostname : '';
+      const isKnownStaticHost = /\.(github\.io|workers\.dev|pages\.dev|vercel\.app|netlify\.app)$/i.test(hostname);
       const fetchFn = getFetch();
-      if (!fetchFn) {
+      if (!fetchFn || isKnownStaticHost) {
         localBackendChecked = true;
         localBackendAvailable = false;
         standaloneMode = true;
