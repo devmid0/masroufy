@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'masroufy-shell-v4';
+const CACHE_NAME = 'masroufy-shell-v5';
 // Relative to the service worker scope so the app works at "/" (local server)
 // and under a sub-path such as "/Masroufy/" (GitHub Pages).
 const APP_SHELL_ASSETS = [
