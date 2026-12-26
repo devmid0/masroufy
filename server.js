@@ -279,7 +279,8 @@ function createServer(options = {}) {
       if (method === 'POST' && rawPathname === '/api/transactions') {
         const body = await readJsonBody(req);
         const transaction = await store.mutate((state) => {
-          const item = validateTransactionInput(body, state.wallets);
+          const customCats = (state.settings && state.settings.customCategories) || [];
+          const item = validateTransactionInput(body, state.wallets, null, customCats);
           if (state.transactions.some((tx) => tx.id === item.id)) {
             item.id = generateId('tx');
           }
@@ -299,12 +300,13 @@ function createServer(options = {}) {
             const idx = state.transactions.findIndex((tx) => tx.id === txId);
             if (idx === -1) throw new ValidationError('المعاملة غير موجودة', 404);
             const existing = state.transactions[idx];
+            const customCats = (state.settings && state.settings.customCategories) || [];
             const updated = validateTransactionInput({
               ...existing,
               ...body,
               id: existing.id,
               createdAt: existing.createdAt
-            }, state.wallets, existing.id);
+            }, state.wallets, existing.id, customCats);
             state.transactions[idx] = updated;
             return { state, payload: updated };
           });
@@ -327,7 +329,8 @@ function createServer(options = {}) {
       if (method === 'POST' && rawPathname === '/api/budgets') {
         const body = await readJsonBody(req);
         const result = await store.mutate((state) => {
-          const clean = validateBudgetInput(body);
+          const customCats = (state.settings && state.settings.customCategories) || [];
+          const clean = validateBudgetInput(body, null, customCats);
           const idx = state.budgets.findIndex(
             (b) => b.category === clean.category && (b.month || null) === (clean.month || null)
           );
@@ -354,14 +357,15 @@ function createServer(options = {}) {
             const idx = state.budgets.findIndex((b) => b.id === budgetId);
             if (idx === -1) throw new ValidationError('الميزانية غير موجودة', 404);
             const existing = state.budgets[idx];
+            const customCats = (state.settings && state.settings.customCategories) || [];
             const updated = validateBudgetInput({
               ...existing,
               ...body,
               id: existing.id,
               createdAt: existing.createdAt
-            }, existing.id);
+            }, existing.id, customCats);
             const duplicate = state.budgets.some(
-              (b) => b.id !== budgetId && b.category === updated.category
+              (b) => b.id !== budgetId && b.category === updated.category && (b.month || null) === (updated.month || null)
             );
             if (duplicate) {
               throw new ValidationError('يوجد ميزانية مسجلة بالفعل لهذا التصنيف', 409);

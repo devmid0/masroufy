@@ -694,3 +694,41 @@ test('13. Multi-currency travel tx, receipt attachment validation, and per-month
   const foodBudget = stateRes.json.budgets.find((b) => b.category === 'food');
   assert.equal(foodBudget.limit, 2200);
 });
+
+test('14. Custom/invented category creation and usage in transactions & budgets', async (t) => {
+  const { dir, dataFile, publicDir } = makeTempEnv();
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  const srv = await startTestServer(dataFile, publicDir);
+  t.after(() => new Promise((resolve) => srv.server.close(resolve)));
+  const currentYm = getCurrentMonth();
+
+  const patchRes = await apiJson(srv.port, 'PATCH', '/api/settings', {
+    addCustomCategory: { label: 'صيانة عربية', type: 'expense', color: '#2D6A4F' }
+  });
+  assert.equal(patchRes.status, 200);
+  const customCat = patchRes.json.settings.customCategories.find((c) => c.label === 'صيانة عربية');
+  assert.ok(customCat, 'Custom category was created');
+
+  const txRes = await apiJson(srv.port, 'POST', '/api/transactions', {
+    type: 'expense',
+    amount: 450,
+    category: customCat.id,
+    walletId: 'w_cash',
+    date: `${currentYm}-03`,
+    title: 'تغيير زيت'
+  });
+  assert.equal(txRes.status, 201);
+
+  const budRes = await apiJson(srv.port, 'POST', '/api/budgets', {
+    category: customCat.id,
+    limit: 1000
+  });
+  assert.equal(budRes.status, 201);
+
+  const stateRes = await apiJson(srv.port, 'GET', `/api/state?month=${currentYm}`);
+  assert.ok(stateRes.json.categories.some((c) => c.id === customCat.id && c.label === 'صيانة عربية'));
+  const createdTx = stateRes.json.transactions.find((t) => t.id === txRes.json.transaction.id);
+  assert.ok(createdTx, 'Custom category transaction exists');
+  assert.equal(createdTx.categoryLabel, 'صيانة عربية');
+});

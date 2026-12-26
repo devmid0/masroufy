@@ -283,6 +283,60 @@
       <main class="main-content">
         <!-- ==================== VIEW 1: OVERVIEW ==================== -->
         <section id="view-overview" class="view is-active" aria-labelledby="pageTitle">
+          <!-- Elderly-Friendly One-Tap Hero Actions (Voice Auto-Add + Simple Expense/Income) -->
+          <div class="hero-quick-actions" id="quickHeroActions">
+            <button id="heroVoiceBtn" type="button" class="hero-action-btn hero-action-btn--voice">
+              <span class="hero-action-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                  <line x1="12" y1="19" x2="12" y2="23"/>
+                  <line x1="8" y1="23" x2="16" y2="23"/>
+                </svg>
+              </span>
+              <span class="hero-action-text">
+                <strong>سجّل بصوتك فوراً</strong>
+                <span id="heroVoiceHint">قل مثلاً: "دفعت 50 جنيه قهوة" وسنسجلها تلقائياً</span>
+              </span>
+            </button>
+
+            <button id="heroExpenseBtn" type="button" class="hero-action-btn hero-action-btn--expense">
+              <span class="hero-action-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 5v14M19 12l-7 7-7-7"/>
+                </svg>
+              </span>
+              <span class="hero-action-text">
+                <strong>صرفت فلوس</strong>
+                <span>سجّل مصروف جديد بسهولة</span>
+              </span>
+            </button>
+
+            <button id="heroIncomeBtn" type="button" class="hero-action-btn hero-action-btn--income">
+              <span class="hero-action-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 19V5M5 12l7-7 7 7"/>
+                </svg>
+              </span>
+              <span class="hero-action-text">
+                <strong>جالي دخل</strong>
+                <span>أضف مرتب أو مبلغ جديد</span>
+              </span>
+            </button>
+          </div>
+
+          <!-- Instant Smart Sentence Bar (Voice live status or quick natural-language entry) -->
+          <form id="heroQuickSentenceForm" class="card quick-sentence-card">
+            <input id="heroQuickSentenceInput" type="text" class="form-control" placeholder='أو اكتب جملة طبيعية هنا واضغط حفظ، مثال: "دفعت 200 جنيه صيانة عربية"' aria-label="إضافة معاملة بجملة طبيعية">
+            <button type="submit" class="btn btn-secondary">أضف تلقائياً</button>
+          </form>
+
+          <!-- Positive Behavioral Psychology & Streak Strip -->
+          <div id="psychMotivationStrip" class="card psych-strip">
+            <span class="psych-streak-pill" id="psychStreakBadge">🌱 بداية هادئة</span>
+            <p class="psych-message" id="psychMotivationMsg">متابعة مصاريفك خطوة بسيطة بتريح بالك طول الشهر.</p>
+          </div>
+
           <!-- Daily Reminder In-App Banner -->
           <div id="dailyReminderBanner" class="card reminder-banner hidden">
             <div class="reminder-banner-text">
@@ -312,7 +366,7 @@
           <div class="kpi-grid">
             <article class="kpi-card kpi-card--balance">
               <div class="kpi-head">
-                <span class="kpi-label">إجمالي الرصيد الحالي</span>
+                <span class="kpi-label">فلوسك دلوقتي</span>
                 <span class="kpi-icon kpi-icon--sky" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7"/>
@@ -322,13 +376,13 @@
               </div>
               <div id="kpiTotalBalance" class="kpi-value tabular">0 ج.م</div>
               <div class="kpi-foot">
-                <span class="kpi-sub">مجموع أرصدة كل المحافظ</span>
+                <span class="kpi-sub">مجموع أرصدة كل محافظك</span>
               </div>
             </article>
 
             <article class="kpi-card kpi-card--income">
               <div class="kpi-head">
-                <span class="kpi-label">دخل الشهر</span>
+                <span class="kpi-label">اللي دخلك الشهر ده</span>
                 <span class="kpi-icon kpi-icon--emerald" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M12 19V5M5 12l7-7 7 7"/>
@@ -337,13 +391,13 @@
               </div>
               <div id="kpiMonthIncome" class="kpi-value kpi-value--income tabular">0 ج.م</div>
               <div class="kpi-foot">
-                <span class="kpi-sub">التدفقات الداخلة للشهر المحدد</span>
+                <span class="kpi-sub">كل الدخل في الشهر المحدد</span>
               </div>
             </article>
 
             <article class="kpi-card kpi-card--expense">
               <div class="kpi-head">
-                <span class="kpi-label">مصاريف الشهر</span>
+                <span class="kpi-label">اللي صرفته الشهر ده</span>
                 <span class="kpi-icon kpi-icon--rose" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M12 5v14M19 12l-7 7-7-7"/>
@@ -358,7 +412,7 @@
 
             <article class="kpi-card kpi-card--net">
               <div class="kpi-head">
-                <span class="kpi-label">صافي الشهر ونسبة الادخار</span>
+                <span class="kpi-label">اللي اتبقالك الشهر ده</span>
                 <span class="kpi-icon kpi-icon--amber" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M3 3v18h18"/>
@@ -368,7 +422,7 @@
               </div>
               <div id="kpiMonthNet" class="kpi-value tabular">0 ج.م</div>
               <div class="kpi-foot">
-                <span class="kpi-sub">معدل الادخار:</span>
+                <span class="kpi-sub">نسبة اللي وفّرته:</span>
                 <span id="kpiSavingsRate" class="savings-pill tabular">0%</span>
               </div>
             </article>
@@ -1021,8 +1075,15 @@
             <input id="txDateInput" type="date" class="form-control tabular" required>
           </div>
           <div id="txCategoryGroup" class="form-group">
-            <label for="txCategorySelect" class="form-label">الفئة</label>
+            <div class="form-label-row">
+              <label for="txCategorySelect" class="form-label">الفئة</label>
+              <button id="txNewCatToggleBtn" type="button" class="link-btn">+ فئة جديدة</button>
+            </div>
             <select id="txCategorySelect" class="form-control"></select>
+            <div id="txNewCatRow" class="cap-input-row hidden" style="margin-top:8px;">
+              <input id="txNewCatInput" type="text" class="form-control" placeholder="اكتب اسم الفئة الجديدة...">
+              <button id="txNewCatSaveBtn" type="button" class="btn btn-secondary btn-sm">إضافة</button>
+            </div>
           </div>
         </div>
 

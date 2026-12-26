@@ -324,6 +324,27 @@
     return Math.round(num * 100) / 100;
   }
 
+  function validateCustomCategoryInput(input) {
+    if (!isPlainObject(input)) {
+      throw new ValidationError('بيانات الفئة المخصصة غير صالحة', 400);
+    }
+    const label = toCleanString(input.label, 40);
+    if (!label) {
+      throw new ValidationError('اسم الفئة مطلوب', 400);
+    }
+    const type = input.type === 'income' ? 'income' : 'expense';
+    const color = input.color !== undefined && isValidHexColor(input.color) ? input.color : '#C68B2C';
+    const rawId = typeof input.id === 'string' && input.id.trim()
+      ? input.id.trim().slice(0, 64)
+      : generateId('cat');
+    return { id: rawId, label, color, type };
+  }
+
+  function isCategoryAllowed(categoryId, type, customCategories = []) {
+    if (isValidCategoryForType(categoryId, type)) return true;
+    return Array.isArray(customCategories) && customCategories.some((c) => c.id === categoryId && c.type === type);
+  }
+
   function validateSettings(input, current = {}) {
     if (!isPlainObject(input)) {
       throw new ValidationError('بيانات الإعدادات غير صالحة', 400);
@@ -334,6 +355,7 @@
       currency: typeof current.currency === 'string' && ALLOWED_CURRENCIES.has(current.currency) ? current.currency : 'EGP',
       monthlyBudgetCap: Number.isFinite(current.monthlyBudgetCap) ? current.monthlyBudgetCap : 0,
       monthlyCaps: isPlainObject(current.monthlyCaps) ? { ...current.monthlyCaps } : {},
+      customCategories: Array.isArray(current.customCategories) ? current.customCategories.map((c) => ({ ...c })) : [],
       theme: current.theme === 'light' ? 'light' : 'dark'
     };
 
@@ -386,6 +408,37 @@
       next.theme = input.theme;
     }
 
+    if (input.customCategories !== undefined) {
+      if (!Array.isArray(input.customCategories) || input.customCategories.length > 40) {
+        throw new ValidationError('قائمة الفئات المخصصة غير صالحة', 400);
+      }
+      const seenIds = new Set();
+      next.customCategories = input.customCategories.map((c) => {
+        const cleanCat = validateCustomCategoryInput(c);
+        if (seenIds.has(cleanCat.id)) {
+          cleanCat.id = generateId('cat');
+        }
+        seenIds.add(cleanCat.id);
+        return cleanCat;
+      });
+    }
+
+    if (input.addCustomCategory !== undefined) {
+      const cleanCat = validateCustomCategoryInput(input.addCustomCategory);
+      const exists = next.customCategories.find(
+        (c) => c.type === cleanCat.type && c.label.toLowerCase() === cleanCat.label.toLowerCase()
+      );
+      if (!exists) {
+        if (next.customCategories.length >= 40) {
+          throw new ValidationError('وصلت للحد الأقصى للفئات المخصصة (40)', 400);
+        }
+        while (next.customCategories.some((c) => c.id === cleanCat.id)) {
+          cleanCat.id = generateId('cat');
+        }
+        next.customCategories.push(cleanCat);
+      }
+    }
+
     return next;
   }
 
@@ -427,7 +480,7 @@
     };
   }
 
-  function validateTransactionInput(input, wallets, existingId = null) {
+  function validateTransactionInput(input, wallets, existingId = null, customCategories = []) {
     if (!isPlainObject(input)) {
       throw new ValidationError('بيانات العملية غير صالحة', 400);
     }
@@ -444,7 +497,7 @@
       ? (input.category || 'transfer')
       : input.category;
 
-    if (!isValidCategoryForType(category, type)) {
+    if (!isCategoryAllowed(category, type, customCategories)) {
       throw new ValidationError('التصنيف المختار لا يتوافق مع نوع العملية', 400);
     }
 
@@ -523,13 +576,13 @@
     return out;
   }
 
-  function validateBudgetInput(input, existingId = null) {
+  function validateBudgetInput(input, existingId = null, customCategories = []) {
     if (!isPlainObject(input)) {
       throw new ValidationError('بيانات الميزانية غير صالحة', 400);
     }
     assertNoPrototypePollution(input);
 
-    if (!isValidCategoryForType(input.category, 'expense')) {
+    if (!isCategoryAllowed(input.category, 'expense', customCategories)) {
       throw new ValidationError('تصنيف الميزانية غير صالح', 400);
     }
 
@@ -682,7 +735,7 @@
     const transactions = [];
     const txIds = new Set();
     for (const tx of payload.transactions) {
-      const cleanTx = validateTransactionInput(tx, wallets);
+      const cleanTx = validateTransactionInput(tx, wallets, null, settings.customCategories);
       if (txIds.has(cleanTx.id)) {
         throw new ValidationError('يوجد تكرار في معرّفات المعاملات', 400);
       }
@@ -694,7 +747,7 @@
     const budgetKeys = new Set();
     const budgetIds = new Set();
     for (const b of payload.budgets) {
-      const cleanBudget = validateBudgetInput(b);
+      const cleanBudget = validateBudgetInput(b, null, settings.customCategories);
       const bKey = `${cleanBudget.category}::${cleanBudget.month || 'all'}`;
       if (budgetIds.has(cleanBudget.id) || budgetKeys.has(bKey)) {
         throw new ValidationError('يوجد تكرار في الميزانيات أو التصنيفات', 400);
@@ -919,6 +972,12 @@
   function buildAnalyticsState(rawState, requestedMonth, referenceDate = new Date()) {
     const currentYm = getCurrentMonth(referenceDate);
     const month = requestedMonth || currentYm;
+    const customCategories = Array.isArray(rawState.settings && rawState.settings.customCategories)
+      ? rawState.settings.customCategories
+      : [];
+    const allCategories = [...ALL_CATEGORIES, ...customCategories];
+    const customCatMap = new Map(customCategories.map((c) => [c.id, c]));
+    const resolveCat = (id) => getCategoryById(id) || customCatMap.get(id) || { label: id, color: '#94A3B8' };
 
     const wallets = computeWalletBalances(rawState.wallets, rawState.transactions);
     const walletNameMap = new Map(wallets.map((w) => [w.id, w.name]));
@@ -1011,7 +1070,7 @@
 
     const categoryBreakdown = Array.from(catTotals.entries())
       .map(([catId, info]) => {
-        const cat = getCategoryById(catId) || { label: catId, color: '#94A3B8' };
+        const cat = resolveCat(catId);
         const amount = round2(info.amount);
         return {
           category: catId,
@@ -1055,7 +1114,7 @@
     };
 
     const budgets = activeRawBudgets.map((b) => {
-      const cat = getCategoryById(b.category) || { label: b.category, color: '#94A3B8' };
+      const cat = resolveCat(b.category);
       const spentEntry = catTotals.get(b.category);
       const spent = spentEntry ? round2(spentEntry.amount) : 0;
       const remaining = round2(b.limit - spent);
@@ -1101,7 +1160,7 @@
 
     const transactions = rawState.transactions
       .map((tx) => {
-        const cat = getCategoryById(tx.category) || { label: tx.category, color: '#94A3B8' };
+        const cat = resolveCat(tx.category);
         return {
           ...tx,
           categoryLabel: cat.label,
@@ -1134,7 +1193,7 @@
       currentMonth: currentYm,
       availableMonths,
       settings: rawState.settings,
-      categories: ALL_CATEGORIES,
+      categories: allCategories,
       kpis: {
         totalBalance,
         monthIncome,
@@ -1848,7 +1907,8 @@
 
       // Transactions
       if (method === 'POST' && rawPathname === '/api/transactions') {
-        const item = validateTransactionInput(body, state.wallets);
+        const customCats = (state.settings && state.settings.customCategories) || [];
+        const item = validateTransactionInput(body, state.wallets, null, customCats);
         if (state.transactions.some((tx) => tx.id === item.id)) {
           item.id = generateId('tx');
         }
@@ -1864,12 +1924,13 @@
           const idx = state.transactions.findIndex((tx) => tx.id === txId);
           if (idx === -1) throw new ValidationError('المعاملة غير موجودة', 404);
           const existing = state.transactions[idx];
+          const customCats = (state.settings && state.settings.customCategories) || [];
           const updated = validateTransactionInput({
             ...existing,
             ...body,
             id: existing.id,
             createdAt: existing.createdAt
-          }, state.wallets, existing.id);
+          }, state.wallets, existing.id, customCats);
           state.transactions[idx] = updated;
           await persistMutation(state);
           return { transaction: updated };
@@ -1885,7 +1946,8 @@
 
       // Budgets
       if (method === 'POST' && rawPathname === '/api/budgets') {
-        const clean = validateBudgetInput(body);
+        const customCats = (state.settings && state.settings.customCategories) || [];
+        const clean = validateBudgetInput(body, null, customCats);
         const idx = state.budgets.findIndex(
           (b) => b.category === clean.category && (b.month || null) === (clean.month || null)
         );
@@ -1909,14 +1971,15 @@
           const idx = state.budgets.findIndex((b) => b.id === budgetId);
           if (idx === -1) throw new ValidationError('الميزانية غير موجودة', 404);
           const existing = state.budgets[idx];
+          const customCats = (state.settings && state.settings.customCategories) || [];
           const updated = validateBudgetInput({
             ...existing,
             ...body,
             id: existing.id,
             createdAt: existing.createdAt
-          }, existing.id);
+          }, existing.id, customCats);
           const duplicate = state.budgets.some(
-            (b) => b.id !== budgetId && b.category === updated.category
+            (b) => b.id !== budgetId && b.category === updated.category && (b.month || null) === (updated.month || null)
           );
           if (duplicate) {
             throw new ValidationError('يوجد ميزانية مسجلة بالفعل لهذا التصنيف', 409);
