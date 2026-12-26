@@ -1,0 +1,16 @@
+{
+  "name": "masroufy",
+  "version": "1.0.0",
+  "description": "مصروفي — تطبيق إدارة المصاريف والميزانية الشخصية",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/finance.test.js",
+    "deploy": "wrangler deploy",
+    "preview": "wrangler dev"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
+}

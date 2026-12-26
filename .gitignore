@@ -1,0 +1,27 @@
+# Personal financial data — never commit (lives locally or in Supabase)
+data/
+*.tmp
+
+# Dependencies & logs
+node_modules/
+npm-debug.log*
+
+# Local env / secrets
+.env
+.env.*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+!.env.example
+
+# GitHub Actions workflows (requires workflow OAuth scope)
+.github/
