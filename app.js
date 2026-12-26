@@ -340,6 +340,47 @@
     select.value = appState.selectedMonth;
   }
 
+  function computeTrackingStreak(transactions) {
+    if (!Array.isArray(transactions) || transactions.length === 0) return 0;
+    const dates = new Set(transactions.map((t) => t.date).filter(Boolean));
+    const cursor = new Date();
+    const todayIso = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
+    if (!dates.has(todayIso)) {
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    let streak = 0;
+    for (let i = 0; i < 365; i += 1) {
+      const iso = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
+      if (!dates.has(iso)) break;
+      streak += 1;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return streak;
+  }
+
+  function renderPsychMotivation(data) {
+    const badgeEl = $('psychStreakBadge');
+    const msgEl = $('psychMotivationMsg');
+    if (!badgeEl || !msgEl || !data) return;
+
+    const streak = computeTrackingStreak(data.transactions);
+    const { kpis } = data;
+    if (streak >= 3) {
+      badgeEl.textContent = `🌿 ${streak} أيام متتالية`;
+      msgEl.textContent = 'عاش! استمرارك في تسجيل مصاريفك بيخليك متحكم تماماً في فلوسك.';
+    } else if (streak >= 1) {
+      badgeEl.textContent = `🌱 ${streak} يوم متابعة`;
+      msgEl.textContent = 'خطوة جميلة! كل معاملة بتسجلها بتقربك أكتر لراحة البال آخر الشهر.';
+    } else {
+      badgeEl.textContent = '🌱 بداية هادئة';
+      msgEl.textContent = 'اضغط على «سجّل بصوتك فوراً» أو اكتب جملة بسيطة لتسجيل أول خطوة.';
+    }
+
+    if (kpis.savingsRate >= 20 && kpis.monthIncome > 0) {
+      msgEl.textContent = `أداء رائع! وفّرت ${kpis.savingsRate}% من دخلك الشهر ده — مكمل في طريق الأمان المالي.`;
+    }
+  }
+
   function renderOverview() {
     const data = appState.data;
     const { kpis, momComparison, categoryBreakdown, sixMonthSeries, insights, wallets, transactions, commitments } = data;
@@ -348,6 +389,7 @@
     if (emptyBanner) {
       emptyBanner.classList.toggle('hidden', Array.isArray(transactions) && transactions.length > 0);
     }
+    renderPsychMotivation(data);
 
     $('kpiTotalBalance').textContent = formatMoney(kpis.totalBalance);
     $('kpiMonthIncome').textContent = formatMoney(kpis.monthIncome);
@@ -2660,7 +2702,7 @@
     const lower = raw.toLowerCase();
 
     let type = 'expense';
-    if (/(قبضت|استلمت|دخل|مرتب|بونص|مكاف|ارباح|عائد|فريلانس)/.test(lower)) {
+    if (/(قبضت|استلمت|جالي|وصلني|دخل|مرتب|راتب|بونص|مكاف|ارباح|عائد|فريلانس|ربحت|بعت)/.test(lower)) {
       type = 'income';
     } else if (/(حولت|تحويل)/.test(lower)) {
       type = 'transfer';
@@ -2669,33 +2711,148 @@
     const numMatch = raw.match(/(\d+(?:[.,]\d+)?)/);
     const amount = numMatch ? Number(numMatch[1].replace(',', '.')) : null;
 
-    let category = type === 'income' ? 'other_income' : 'other_expense';
+    let matchedCategory = null;
     if (type === 'income') {
-      if (/(مرتب|راتب)/.test(lower)) category = 'salary';
-      else if (/(فريلانس|شغل حر|مشروع)/.test(lower)) category = 'freelance';
-      else if (/(بونص|مكاف)/.test(lower)) category = 'bonus';
-      else if (/(استثمار|عائد|فائده|فائدة)/.test(lower)) category = 'investment';
+      if (/(مرتب|راتب)/.test(lower)) matchedCategory = 'salary';
+      else if (/(فريلانس|شغل حر|مشروع)/.test(lower)) matchedCategory = 'freelance';
+      else if (/(بونص|مكاف)/.test(lower)) matchedCategory = 'bonus';
+      else if (/(استثمار|عائد|فائده|فائدة)/.test(lower)) matchedCategory = 'investment';
     } else if (type === 'expense') {
-      if (/(اكل|أكل|غداء|عشاء|فطار|مطعم|قهوه|قهوة|كافيه|سندوتش|كشري|شاي)/.test(lower)) category = 'food';
-      else if (/(سوبر|ماركت|مقاضي|خضار|فاكهه|فاكهة|بقالة|عيش)/.test(lower)) category = 'groceries';
-      else if (/(مواصلات|بنزين|اوبر|أوبر|كريم|مترو|تاكسي|ميكروباص|تذكرة)/.test(lower)) category = 'transport';
-      else if (/(فاتور|كهرباء|نت|انترنت|إنترنت|غاز|ميه|مياه|شحن|باقه|باقة)/.test(lower)) category = 'bills';
-      else if (/(ايجار|إيجار|سكن|شقة)/.test(lower)) category = 'housing';
-      else if (/(دواء|صيدلية|دكتور|كشف|علاج|مستشفى|صحة)/.test(lower)) category = 'health';
-      else if (/(لبس|هدوم|شراء|مشتريات|حذاء|بنطلون)/.test(lower)) category = 'shopping';
-      else if (/(خروج|سينما|فسحه|فسحة|ترفيه|كافيه)/.test(lower)) category = 'entertainment';
-      else if (/(كورس|تعليم|كتاب|جامعة|مدرسة)/.test(lower)) category = 'education';
-      else if (/(قسط|اقساط|أقساط|التزام)/.test(lower)) category = 'installments';
-      else if (/(ادخار|تحويش|هدف)/.test(lower)) category = 'savings';
+      if (/(اكل|أكل|غداء|عشاء|فطار|مطعم|قهوه|قهوة|كافيه|سندوتش|كشري|شاي|عصير|اكلت)/.test(lower)) matchedCategory = 'food';
+      else if (/(سوبر|ماركت|مقاضي|خضار|فاكهه|فاكهة|بقالة|عيش|لبن|جبن)/.test(lower)) matchedCategory = 'groceries';
+      else if (/(مواصلات|بنزين|اوبر|أوبر|كريم|مترو|تاكسي|ميكروباص|تذكرة|اتوبيس)/.test(lower)) matchedCategory = 'transport';
+      else if (/(فاتور|كهرباء|نت|انترنت|إنترنت|غاز|ميه|مياه|شحن|باقه|باقة|موبايل)/.test(lower)) matchedCategory = 'bills';
+      else if (/(ايجار|إيجار|سكن|شقة)/.test(lower)) matchedCategory = 'housing';
+      else if (/(دواء|دوا|صيدلية|دكتور|كشف|علاج|مستشفى|صحة|تحاليل)/.test(lower)) matchedCategory = 'health';
+      else if (/(لبس|هدوم|شراء|مشتريات|حذاء|بنطلون|تيشيرت|جزمه|جزمة)/.test(lower)) matchedCategory = 'shopping';
+      else if (/(خروج|سينما|فسحه|فسحة|ترفيه|نادي)/.test(lower)) matchedCategory = 'entertainment';
+      else if (/(كورس|تعليم|كتاب|جامعة|مدرسة|دروس)/.test(lower)) matchedCategory = 'education';
+      else if (/(قسط|اقساط|أقساط|التزام)/.test(lower)) matchedCategory = 'installments';
+      else if (/(ادخار|تحويش|هدف|حوش)/.test(lower)) matchedCategory = 'savings';
     }
 
-    const title = raw
-      .replace(/(\d+(?:[.,]\d+)?)/g, '')
-      .replace(/(جنيه|ج\.م|ريال|دولار|درهم|صرفت|دفعت|اشتريت|قبضت|استلمت)/g, '')
-      .replace(/\s+/g, ' ')
-      .trim() || raw;
+    const customList = (appState.data && appState.data.categories) || [];
+    if (!matchedCategory && type !== 'transfer') {
+      const matchedCustom = customList.find(
+        (c) => c.type === type && c.label && lower.includes(c.label.toLowerCase())
+      );
+      if (matchedCustom) {
+        matchedCategory = matchedCustom.id;
+      }
+    }
 
-    return { type, amount, category, title };
+    const cleanSubject = raw
+      .replace(/(\d+(?:[.,]\d+)?)/g, '')
+      .replace(/(^|\s)(جنيه|جنيهاً|ج\.م|ريال|دولار|درهم|صرفت|دفعت|اشتريت|جبت|قبضت|استلمت|جالي|وصلني|بـ|على|عشان|علشان|في|من|لـ|لأجل|اليوم|النهارده|امبارح)(\s|$)/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    let inferredCategoryLabel = null;
+    if (!matchedCategory && type !== 'transfer' && cleanSubject && cleanSubject.length >= 2) {
+      inferredCategoryLabel = cleanSubject.split(' ').slice(0, 3).join(' ').slice(0, 32);
+    }
+
+    const category = matchedCategory || (type === 'income' ? 'other_income' : (type === 'transfer' ? 'transfer' : 'other_expense'));
+    const title = cleanSubject || raw;
+
+    return { type, amount, category, matchedCategory, inferredCategoryLabel, title };
+  }
+
+  async function ensureCategoryIdForParsed(parsed) {
+    if (parsed.matchedCategory || parsed.type === 'transfer') {
+      return { categoryId: parsed.category, createdLabel: null };
+    }
+    if (!parsed.inferredCategoryLabel) {
+      return { categoryId: parsed.category, createdLabel: null };
+    }
+
+    const existing = ((appState.data && appState.data.categories) || []).find(
+      (c) => c.type === parsed.type && c.label.toLowerCase() === parsed.inferredCategoryLabel.toLowerCase()
+    );
+    if (existing) {
+      return { categoryId: existing.id, createdLabel: null };
+    }
+
+    const palette = ['#2D6A4F', '#C68B2C', '#3B7A8C', '#C2593F', '#6B705C', '#52B788'];
+    const color = palette[Math.floor(Math.random() * palette.length)];
+    const patchRes = await apiRequest('/api/settings', {
+      method: 'PATCH',
+      body: {
+        addCustomCategory: {
+          label: parsed.inferredCategoryLabel,
+          type: parsed.type,
+          color
+        }
+      }
+    });
+    const customList = (patchRes && patchRes.settings && patchRes.settings.customCategories) || [];
+    const created = customList.find(
+      (c) => c.type === parsed.type && c.label.toLowerCase() === parsed.inferredCategoryLabel.toLowerCase()
+    );
+    if (created) {
+      return { categoryId: created.id, createdLabel: created.label };
+    }
+    return { categoryId: parsed.category, createdLabel: null };
+  }
+
+  async function executeAutoVoiceTransaction(sentence) {
+    const text = String(sentence || '').trim();
+    if (!text) return;
+    if (!appState.data || !Array.isArray(appState.data.wallets) || appState.data.wallets.length === 0) {
+      showToast('أنشئ محفظة أولاً قبل تسجيل المعاملات', 'error');
+      return;
+    }
+
+    const parsed = parseArabicVoiceCommand(text);
+    if (!parsed.amount || parsed.amount <= 0) {
+      openTxModal({ defaultType: parsed.type });
+      if (parsed.title) $('txTitleInput').value = parsed.title;
+      showToast('اكتب المبلغ فقط ثم اضغط حفظ المعاملة', 'info');
+      return;
+    }
+
+    try {
+      const { categoryId, createdLabel } = await ensureCategoryIdForParsed(parsed);
+      const wallets = appState.data.wallets;
+      const lower = text.toLowerCase();
+      const matchedWallet = wallets.find((w) => w.name && lower.includes(w.name.toLowerCase())) || wallets[0];
+      const toWallet = parsed.type === 'transfer'
+        ? (wallets.find((w) => w.id !== matchedWallet.id) || wallets[0])
+        : null;
+
+      if (parsed.type === 'transfer' && (!toWallet || toWallet.id === matchedWallet.id)) {
+        openTxModal({ defaultType: 'transfer' });
+        $('txAmountInput').value = String(parsed.amount);
+        $('txTitleInput').value = parsed.title;
+        return;
+      }
+
+      const today = getTodayDate();
+      await apiRequest('/api/transactions', {
+        method: 'POST',
+        body: {
+          type: parsed.type,
+          amount: parsed.amount,
+          category: categoryId,
+          walletId: matchedWallet.id,
+          toWalletId: toWallet ? toWallet.id : null,
+          date: today,
+          title: parsed.title,
+          note: 'مسجلة تلقائياً بالصوت',
+          recurring: false
+        }
+      });
+      await loadState(today.slice(0, 7));
+
+      const catLabel = createdLabel
+        || (((appState.data && appState.data.categories) || []).find((c) => c.id === categoryId) || {}).label
+        || parsed.title;
+      const extraCatNote = createdLabel ? ` (تم إنشاء قسم جديد: "${createdLabel}")` : '';
+      showToast(`تم تسجيل ${formatMoney(parsed.amount)} في قسم "${catLabel}" بنجاح!${extraCatNote}`, 'success');
+      checkDailyReminder();
+    } catch (err) {
+      showToast(err.message || 'تعذر تسجيل المعاملة تلقائياً', 'error');
+    }
   }
 
   function compressReceiptFile(file) {
@@ -2780,15 +2937,17 @@
           voiceBtn.classList.add('is-listening');
           if (voiceStatus) voiceStatus.textContent = 'تحدث الآن... (مثال: صرفت 150 جنيه أكل)';
 
-          rec.onresult = (event) => {
+          rec.onresult = async (event) => {
             const transcript = event.results && event.results[0] && event.results[0][0]
               ? event.results[0][0].transcript
               : '';
             if (!transcript) return;
             const parsed = parseArabicVoiceCommand(transcript);
+            const { categoryId } = await ensureCategoryIdForParsed(parsed);
+            await loadState(appState.selectedMonth);
             setTxModalType(parsed.type);
             if (parsed.type !== 'transfer') {
-              populateTxCategoryOptions(parsed.type, parsed.category);
+              populateTxCategoryOptions(parsed.type, categoryId);
             }
             if (parsed.amount && parsed.amount > 0) {
               $('txAmountInput').value = String(parsed.amount);
@@ -2813,6 +2972,104 @@
           }
         });
       }
+    }
+
+    // Hero Elderly-Friendly Quick Actions & One-Tap Auto Voice
+    if ($('heroExpenseBtn')) {
+      $('heroExpenseBtn').addEventListener('click', () => openTxModal({ defaultType: 'expense' }));
+    }
+    if ($('heroIncomeBtn')) {
+      $('heroIncomeBtn').addEventListener('click', () => openTxModal({ defaultType: 'income' }));
+    }
+    const sentenceForm = $('heroQuickSentenceForm');
+    if (sentenceForm) {
+      sentenceForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const inputEl = $('heroQuickSentenceInput');
+        const text = inputEl ? inputEl.value.trim() : '';
+        if (!text) return;
+        await executeAutoVoiceTransaction(text);
+        inputEl.value = '';
+      });
+    }
+
+    const heroVoiceBtn = $('heroVoiceBtn');
+    const heroVoiceHint = $('heroVoiceHint');
+    if (heroVoiceBtn) {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        heroVoiceBtn.addEventListener('click', () => {
+          if ($('heroQuickSentenceInput')) $('heroQuickSentenceInput').focus();
+          showToast('اكتب الجملة في الخانة بالأسفل وسنسجلها فوراً، أو استخدم متصفح Chrome/Edge للصوت', 'info');
+        });
+      } else {
+        heroVoiceBtn.addEventListener('click', () => {
+          const rec = new SpeechRec();
+          rec.lang = 'ar-EG';
+          rec.interimResults = false;
+          rec.maxAlternatives = 1;
+          heroVoiceBtn.classList.add('is-listening');
+          if (heroVoiceHint) heroVoiceHint.textContent = 'تحدث الآن... مثلاً: "دفعت 100 جنيه صيانة"';
+
+          rec.onresult = async (event) => {
+            const transcript = event.results && event.results[0] && event.results[0][0]
+              ? event.results[0][0].transcript
+              : '';
+            if (transcript) {
+              if ($('heroQuickSentenceInput')) $('heroQuickSentenceInput').value = transcript;
+              await executeAutoVoiceTransaction(transcript);
+            }
+          };
+          rec.onerror = () => {
+            showToast('تعذر سماع الصوت — تأكد من إذن الميكروفون أو اكتب الجملة بالأسفل', 'info');
+          };
+          rec.onend = () => {
+            heroVoiceBtn.classList.remove('is-listening');
+            if (heroVoiceHint) heroVoiceHint.textContent = 'قل مثلاً: "دفعت 50 جنيه قهوة" وسنسجلها تلقائياً';
+          };
+          try {
+            rec.start();
+          } catch {
+            heroVoiceBtn.classList.remove('is-listening');
+          }
+        });
+      }
+    }
+
+    // Manual Custom Category inside txModal
+    if ($('txNewCatToggleBtn') && $('txNewCatRow')) {
+      $('txNewCatToggleBtn').addEventListener('click', () => {
+        $('txNewCatRow').classList.toggle('hidden');
+        if (!$('txNewCatRow').classList.contains('hidden') && $('txNewCatInput')) {
+          $('txNewCatInput').focus();
+        }
+      });
+    }
+    if ($('txNewCatSaveBtn')) {
+      $('txNewCatSaveBtn').addEventListener('click', async () => {
+        const label = ($('txNewCatInput').value || '').trim();
+        const type = $('txTypeInput').value === 'income' ? 'income' : 'expense';
+        if (!label) {
+          showToast('اكتب اسم الفئة الجديدة أولاً', 'error');
+          return;
+        }
+        try {
+          await apiRequest('/api/settings', {
+            method: 'PATCH',
+            body: { addCustomCategory: { label, type, color: '#2D6A4F' } }
+          });
+          await loadState(appState.selectedMonth);
+          const created = ((appState.data && appState.data.categories) || []).find(
+            (c) => c.type === type && c.label.toLowerCase() === label.toLowerCase()
+          );
+          populateTxCategoryOptions(type, created ? created.id : '');
+          $('txNewCatInput').value = '';
+          $('txNewCatRow').classList.add('hidden');
+          showToast(`تمت إضافة الفئة "${label}" بنجاح`, 'success');
+        } catch (err) {
+          showToast(err.message || 'تعذر إضافة الفئة', 'error');
+        }
+      });
     }
   }
 
