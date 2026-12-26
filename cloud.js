@@ -111,7 +111,7 @@
       settings: {
         currency: 'EGP',
         monthlyBudgetCap: 0,
-        theme: 'dark'
+        theme: 'light'
       },
       wallets: [
         {
@@ -119,7 +119,7 @@
           name: 'كاش',
           type: 'cash',
           initialBalance: 0,
-          color: '#10B981',
+          color: '#2D6A4F',
           createdAt: nowIso
         }
       ],
@@ -1336,13 +1336,11 @@
       if (session && session.user && session.user.id) {
         const cached = readCachedVault(session.user.id);
         if (cached) return cached;
-        const standalone = readCachedVault(null);
-        if (standalone) return writeCachedVault(standalone, session.user.id);
-        return writeCachedVault(createDemoData(), session.user.id);
+        return writeCachedVault(createEmptyData(), session.user.id);
       }
       const standalone = readCachedVault(null);
       if (standalone) return standalone;
-      return writeCachedVault(createDemoData(), null);
+      return writeCachedVault(createEmptyData(), null);
     }
 
     // ==================== Auth Methods ====================
@@ -1412,14 +1410,7 @@
         throw new Error('اكتب كلمة المرور');
       }
 
-      // Snapshot local data BEFORE switching into cloud session so brand-new cloud vaults can migrate seamlessly
-      let initialCandidate = options.initialData || null;
-      if (!initialCandidate && localBackendAvailable) {
-        initialCandidate = await fetchLocalBackendBackup();
-      }
-      if (!initialCandidate) {
-        initialCandidate = readCachedVault(null);
-      }
+      const initialCandidate = options.initialData || null;
 
       const res = await fetchFn(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
         method: 'POST',
@@ -1569,7 +1560,7 @@
 
       try {
         const res = await fetchFn(
-          `${supabaseUrl}/rest/v1/user_vaults?select=vault_data,revision,updated_at&limit=1`,
+          `${supabaseUrl}/rest/v1/user_vaults?user_id=eq.${encodeURIComponent(session.user.id)}&select=vault_data,revision,updated_at&limit=1`,
           {
             method: 'GET',
             headers: buildAuthHeaders(session.access_token)
@@ -1592,14 +1583,8 @@
           return validCloud;
         }
 
-        // Brand-new user with no cloud vault row yet -> migrate existing active data!
-        let seedToMigrate = options.initialData || null;
-        if (!seedToMigrate && localBackendAvailable) {
-          seedToMigrate = await fetchLocalBackendBackup();
-        }
-        if (!seedToMigrate) {
-          seedToMigrate = readCachedVault(session.user.id) || readCachedVault(null) || createDemoData();
-        }
+        // Brand-new user with no cloud vault row yet -> start completely fresh from scratch!
+        const seedToMigrate = options.initialData || createEmptyData();
 
         syncInProgress = false;
         const pushed = await pushCloudVault(seedToMigrate);
