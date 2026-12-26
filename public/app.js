@@ -28,12 +28,16 @@
     rent: 'إيجار'
   };
 
+  const GUEST_MODE_KEY = 'masroufy_guest_mode_v1';
+
   const appState = {
     data: null,
     selectedMonth: null,
     activeView: 'overview',
     confirmResolver: null,
     authMode: 'signin',
+    gateAuthMode: 'signin',
+    guestMode: typeof sessionStorage !== 'undefined' && sessionStorage.getItem('masroufy_guest_mode_v1') === '1',
     deferredInstallPrompt: null,
     lastAutoSyncMs: 0,
     filters: {
@@ -174,6 +178,10 @@
   function applyTheme(theme) {
     const normalized = theme === 'light' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', normalized);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', normalized === 'light' ? '#F6F4EF' : '#111714');
+    }
     const darkBtn = $('settingsThemeDarkBtn');
     const lightBtn = $('settingsThemeLightBtn');
     if (darkBtn) darkBtn.classList.toggle('is-active', normalized === 'dark');
@@ -300,6 +308,11 @@
   function renderOverview() {
     const data = appState.data;
     const { kpis, momComparison, categoryBreakdown, sixMonthSeries, insights, wallets, transactions, commitments } = data;
+
+    const emptyBanner = $('overviewEmptyBanner');
+    if (emptyBanner) {
+      emptyBanner.classList.toggle('hidden', Array.isArray(transactions) && transactions.length > 0);
+    }
 
     $('kpiTotalBalance').textContent = formatMoney(kpis.totalBalance);
     $('kpiMonthIncome').textContent = formatMoney(kpis.monthIncome);
@@ -1901,6 +1914,38 @@
     }
   }
 
+  function setGateAuthMode(mode) {
+    appState.gateAuthMode = mode === 'signup' ? 'signup' : 'signin';
+    document.querySelectorAll('.auth-tab-btn[data-gate-mode]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.gateMode === appState.gateAuthMode);
+    });
+    const submitBtn = $('gateSubmitBtn');
+    const pwInput = $('gatePasswordInput');
+    const errEl = $('gateFormError');
+    if (errEl) errEl.textContent = '';
+    if (submitBtn) {
+      submitBtn.textContent = appState.gateAuthMode === 'signup'
+        ? 'إنشاء حسابي والبدء من الصفر'
+        : 'تسجيل الدخول لحسابي';
+    }
+    if (pwInput) {
+      pwInput.setAttribute('autocomplete', appState.gateAuthMode === 'signup' ? 'new-password' : 'current-password');
+    }
+  }
+
+  function updateAuthGateVisibility() {
+    const cloud = window.MasroufyCloud;
+    const gate = $('authGate');
+    const shell = document.querySelector('.app-shell');
+    if (!gate || !shell || !cloud) return false;
+
+    const status = cloud.getStatus();
+    const shouldShowGate = status.mode === 'standalone' && !status.isAuthenticated && !appState.guestMode;
+    gate.classList.toggle('hidden', !shouldShowGate);
+    shell.classList.toggle('hidden', shouldShowGate);
+    return shouldShowGate;
+  }
+
   function renderCloudStatus() {
     const cloud = window.MasroufyCloud;
     const pillBtn = $('cloudSyncPillBtn');
@@ -1939,8 +1984,15 @@
       if (pillLabel) {
         if (status.syncInProgress) pillLabel.textContent = 'جاري المزامنة...';
         else if (status.pendingSync) pillLabel.textContent = 'بانتظار الإنترنت';
-        else pillLabel.textContent = 'سحابي متصل';
+        else pillLabel.textContent = status.user.email.split('@')[0] || 'حسابي';
       }
+
+      const sidebarBadge = $('sidebarStatusBadge');
+      const sidebarText = $('sidebarStatusText');
+      const sidebarSignOut = $('sidebarSignOutBtn');
+      if (sidebarBadge) sidebarBadge.textContent = 'حساب خاص ومشفر';
+      if (sidebarText) sidebarText.textContent = `مسجل بحساب: ${status.user.email}`;
+      if (sidebarSignOut) sidebarSignOut.classList.remove('hidden');
 
       if (statusTitle) {
         statusTitle.textContent = status.pendingSync
@@ -1970,8 +2022,14 @@
       if (lastSyncEl) lastSyncEl.textContent = formatSyncTimestamp(status.lastSyncAt);
     } else {
       if (pillLabel) {
-        pillLabel.textContent = 'اربط السحابة';
+        pillLabel.textContent = 'ضيف — سجّل دخولك';
       }
+      const sidebarBadge = $('sidebarStatusBadge');
+      const sidebarText = $('sidebarStatusText');
+      const sidebarSignOut = $('sidebarSignOutBtn');
+      if (sidebarBadge) sidebarBadge.textContent = 'حساب ضيف محلي';
+      if (sidebarText) sidebarText.textContent = 'بياناتك على هذا المتصفح فقط. سجّل دخولك لحفظها في حسابك الخاص.';
+      if (sidebarSignOut) sidebarSignOut.classList.add('hidden');
       if (statusTitle) {
         statusTitle.textContent = status.mode === 'standalone'
           ? 'وضع الجهاز المستقل (بدون إنترنت)'
@@ -2017,10 +2075,15 @@
     const cloud = window.MasroufyCloud;
     if (!cloud) return;
     await cloud.signOut();
+    appState.guestMode = false;
+    try {
+      sessionStorage.removeItem(GUEST_MODE_KEY);
+    } catch { /* ignore */ }
     closeModal('authModal');
     renderCloudStatus();
+    updateAuthGateVisibility();
     await loadState(appState.selectedMonth);
-    showToast('تم تسجيل الخروج من السحابة والعودة للوضع المحلي', 'info');
+    showToast('تم تسجيل الخروج بنجاح', 'info');
   }
 
   function bindCloudAndPwa() {
@@ -2070,15 +2133,21 @@
               return;
             }
             $('authPasswordInput').value = '';
+            appState.guestMode = false;
+            try { sessionStorage.removeItem(GUEST_MODE_KEY); } catch { /* ignore */ }
             closeModal('authModal');
+            updateAuthGateVisibility();
             await loadState(appState.selectedMonth);
-            showToast('تم إنشاء حسابك السحابي ومزامنة بياناتك بنجاح!', 'success');
+            showToast('تم إنشاء حسابك السحابي وبدء محفظتك من الصفر!', 'success');
           } else {
             await cloud.signIn(email, password);
             $('authPasswordInput').value = '';
+            appState.guestMode = false;
+            try { sessionStorage.removeItem(GUEST_MODE_KEY); } catch { /* ignore */ }
             closeModal('authModal');
+            updateAuthGateVisibility();
             await loadState(appState.selectedMonth);
-            showToast('تم تسجيل الدخول ومزامنة محفظتك السحابية!', 'success');
+            showToast('تم تسجيل الدخول واستعادة محفظتك الخاصة!', 'success');
           }
         } catch (err) {
           errEl.textContent = err.message || 'تعذر إتمام تسجيل الدخول';
@@ -2118,8 +2187,95 @@
     const signOutBtn = $('signOutCloudBtn');
     if (signOutBtn) signOutBtn.addEventListener('click', handleCloudSignOut);
 
+    const sidebarSignOutBtn = $('sidebarSignOutBtn');
+    if (sidebarSignOutBtn) sidebarSignOutBtn.addEventListener('click', handleCloudSignOut);
+
     const modalSignOutBtn = $('modalSignOutBtn');
     if (modalSignOutBtn) modalSignOutBtn.addEventListener('click', handleCloudSignOut);
+
+    // Botanical Overview empty-state quick buttons
+    const bannerAddTx = $('bannerAddTxBtn');
+    if (bannerAddTx) {
+      bannerAddTx.addEventListener('click', () => {
+        if ($('quickAddTxBtn')) $('quickAddTxBtn').click();
+      });
+    }
+    const bannerAddWallet = $('bannerAddWalletBtn');
+    if (bannerAddWallet) {
+      bannerAddWallet.addEventListener('click', () => {
+        switchView('wallets');
+        const addWalletBtn = $('addWalletBtn');
+        if (addWalletBtn) addWalletBtn.click();
+      });
+    }
+
+    // Auth Gate bindings (for standalone / GitHub Pages / Cloudflare)
+    document.querySelectorAll('.auth-tab-btn[data-gate-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => setGateAuthMode(btn.dataset.gateMode));
+    });
+
+    const gateForm = $('gateAuthForm');
+    if (gateForm && cloud) {
+      gateForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errEl = $('gateFormError');
+        const submitBtn = $('gateSubmitBtn');
+        errEl.textContent = '';
+
+        const email = $('gateEmailInput').value.trim();
+        const password = $('gatePasswordInput').value;
+
+        if (!email || !email.includes('@')) {
+          errEl.textContent = 'اكتب بريداً إلكترونياً صحيحاً';
+          return;
+        }
+        if (!password || password.length < 6) {
+          errEl.textContent = 'كلمة المرور لازم تكون 6 أحرف على الأقل';
+          return;
+        }
+
+        submitBtn.disabled = true;
+        try {
+          if (appState.gateAuthMode === 'signup') {
+            const res = await cloud.signUp(email, password);
+            if (res.confirmationRequired) {
+              setGateAuthMode('signin');
+              showToast('تم إنشاء الحساب! افحص بريدك الإلكتروني لتفعيل الحساب ثم سجّل الدخول', 'info');
+              errEl.textContent = `تم إرسال رابط التفعيل إلى ${res.email} — فعّله ثم اضغط تسجيل الدخول.`;
+              return;
+            }
+            $('gatePasswordInput').value = '';
+            updateAuthGateVisibility();
+            await loadState(appState.selectedMonth);
+            showToast('أهلاً بك! تم إنشاء حسابك الخاص وبدء محفظتك من الصفر.', 'success');
+          } else {
+            await cloud.signIn(email, password);
+            $('gatePasswordInput').value = '';
+            updateAuthGateVisibility();
+            await loadState(appState.selectedMonth);
+            showToast('تم تسجيل الدخول واستعادة محفظتك الخاصة بنجاح!', 'success');
+          }
+        } catch (err) {
+          errEl.textContent = err.message || 'تعذر إتمام تسجيل الدخول';
+        } finally {
+          submitBtn.disabled = false;
+          renderCloudStatus();
+        }
+      });
+    }
+
+    const gateGuestBtn = $('gateGuestBtn');
+    if (gateGuestBtn) {
+      gateGuestBtn.addEventListener('click', async () => {
+        appState.guestMode = true;
+        try {
+          sessionStorage.setItem(GUEST_MODE_KEY, '1');
+        } catch { /* ignore */ }
+        updateAuthGateVisibility();
+        await loadState(appState.selectedMonth);
+        showToast('دخلت كضيف محلي — تقدر تسجل حساب خاص في أي وقت من الزر العلوي', 'info');
+      });
+    }
 
     // PWA Install Prompt
     window.addEventListener('beforeinstallprompt', (e) => {
@@ -2185,6 +2341,8 @@
       if (window.MasroufyCloud) {
         await window.MasroufyCloud.init();
         renderCloudStatus();
+        const isGated = updateAuthGateVisibility();
+        if (isGated) return;
       }
       await loadState();
     } catch (err) {
