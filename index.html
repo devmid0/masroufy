@@ -14,10 +14,101 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <!-- Auth Gate (Shown on first visit / incognito / after sign out when not authenticated) -->
+  <section id="authGate" class="auth-gate hidden" aria-label="تسجيل الدخول أو إنشاء حساب">
+    <div class="auth-gate-card">
+      <div class="auth-gate-art">
+        <svg class="auth-gate-leaves" viewBox="0 0 420 420" fill="none" aria-hidden="true">
+          <circle cx="330" cy="86" r="56" fill="rgba(233,180,76,0.18)"/>
+          <path d="M-20 350C80 280 180 300 280 340C350 368 400 340 450 310V440H-20V350Z" fill="rgba(255,253,249,0.07)"/>
+          <path d="M-10 385C110 330 220 350 330 385C390 404 420 385 450 370V440H-10V385Z" fill="rgba(255,253,249,0.09)"/>
+          <path d="M315 360C315 260 335 190 368 135" stroke="rgba(242,239,233,0.22)" stroke-width="4" stroke-linecap="round"/>
+          <path d="M332 232C302 220 278 192 278 158C312 162 336 188 332 232Z" fill="rgba(116,198,157,0.25)"/>
+          <path d="M346 196C374 186 398 160 400 128C368 132 344 156 346 196Z" fill="rgba(233,180,76,0.22)"/>
+        </svg>
+        <div class="auth-gate-art-inner">
+          <div class="auth-gate-brand">
+            <span class="brand-mark brand-mark--lg" aria-hidden="true">
+              <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="2" y="2" width="32" height="32" rx="11" fill="url(#gateBrandBg)"/>
+                <rect x="2.5" y="2.5" width="31" height="31" rx="10.5" stroke="rgba(255,253,249,0.28)"/>
+                <path d="M18 26.5V16.5" stroke="#F2EFE9" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M18 19C18 14.5 21.5 11.2 26 11C25.8 15.6 22.6 19 18 19Z" fill="#74C69D" stroke="#F2EFE9" stroke-width="1.4" stroke-linejoin="round"/>
+                <path d="M18 21.5C18 17.6 14.9 14.8 11 14.6C11.2 18.6 14.1 21.5 18 21.5Z" fill="#E9B44C" stroke="#F2EFE9" stroke-width="1.4" stroke-linejoin="round"/>
+                <path d="M12.5 26.5H23.5" stroke="#D8E2DC" stroke-width="1.8" stroke-linecap="round"/>
+                <defs>
+                  <linearGradient id="gateBrandBg" x1="2" y1="2" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#367C5C"/>
+                    <stop offset="1" stop-color="#1B4332"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </span>
+            <div>
+              <strong class="auth-gate-title">مصروفي</strong>
+              <span class="auth-gate-subtitle">دفتر مصاريفك الهادئ</span>
+            </div>
+          </div>
+
+          <h1 class="auth-gate-headline">مساحتك الخاصة لإدارة فلوسك بهدوء ووضوح</h1>
+          <p class="auth-gate-copy">كل حساب يبدأ من الصفر بأرقامه ومحافظه الخاصة، مع فصل تام لخصوصيتك ومزامنة آمنة بين أجهزتك.</p>
+
+          <ul class="auth-gate-points">
+            <li>
+              <span class="gate-point-dot" aria-hidden="true"></span>
+              <span>خصوصية كاملة: لا أحد يرى بياناتك ولا تختلط بحسابات أخرى</span>
+            </li>
+            <li>
+              <span class="gate-point-dot" aria-hidden="true"></span>
+              <span>بداية نظيفة من الصفر: تضيف محافظك ومعاملاتك بنفسك</span>
+            </li>
+            <li>
+              <span class="gate-point-dot" aria-hidden="true"></span>
+              <span>يعمل من أي متصفح أو موبايل كـ تطبيق PWA متكامل</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="auth-gate-form-wrap">
+        <div class="auth-tabs" id="gateAuthTabs" role="tablist" aria-label="تسجيل الدخول أو إنشاء حساب">
+          <button type="button" class="auth-tab-btn is-active" data-gate-mode="signin">تسجيل الدخول</button>
+          <button type="button" class="auth-tab-btn" data-gate-mode="signup">إنشاء حساب جديد</button>
+        </div>
+
+        <form id="gateAuthForm" class="modal-form" novalidate>
+          <div class="form-group">
+            <label for="gateEmailInput" class="form-label">البريد الإلكتروني</label>
+            <input id="gateEmailInput" type="email" dir="ltr" class="form-control" placeholder="name@example.com" autocomplete="email" required>
+          </div>
+
+          <div class="form-group">
+            <label for="gatePasswordInput" class="form-label">كلمة المرور (6 أحرف على الأقل)</label>
+            <input id="gatePasswordInput" type="password" dir="ltr" minlength="6" class="form-control" placeholder="••••••••" autocomplete="current-password" required>
+          </div>
+
+          <p class="auth-privacy-note">
+            بيانات كل حساب مشفرة ومعزولة بصلاحيات Supabase RLS، وتبدأ محفظتك فارغة تماماً لتبنيها كما يناسبك.
+          </p>
+
+          <div id="gateFormError" class="form-error" role="alert"></div>
+
+          <button id="gateSubmitBtn" type="submit" class="btn btn-primary btn-block">تسجيل الدخول لحسابي</button>
+        </form>
+
+        <div class="auth-gate-divider"><span>أو</span></div>
+
+        <button id="gateGuestBtn" type="button" class="btn btn-ghost btn-block auth-gate-guest-btn">
+          المتابعة كضيف محلياً (على هذا المتصفح فقط)
+        </button>
+      </div>
+    </div>
+  </section>
+
   <div class="app-shell">
     <!-- Mobile Sidebar Backdrop -->
     <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
@@ -122,8 +213,9 @@
 
       <div class="sidebar-footer">
         <div class="sidebar-tip">
-          <span class="sidebar-tip-badge">نظام محلي آمن</span>
-          <p class="sidebar-tip-text">بياناتك محفوظة محلياً ومستقلة، وتقدر تاخد نسخة احتياطية JSON في أي وقت.</p>
+          <span id="sidebarStatusBadge" class="sidebar-tip-badge">حساب ضيف محلي</span>
+          <p id="sidebarStatusText" class="sidebar-tip-text">بياناتك محفوظة على هذا المتصفح فقط. سجّل دخولك لحفظها في حسابك الخاص.</p>
+          <button id="sidebarSignOutBtn" type="button" class="btn btn-ghost btn-sm hidden" style="margin-top:8px;width:100%;">تسجيل الخروج</button>
         </div>
       </div>
     </aside>
@@ -184,6 +276,19 @@
       <main class="main-content">
         <!-- ==================== VIEW 1: OVERVIEW ==================== -->
         <section id="view-overview" class="view is-active" aria-labelledby="pageTitle">
+          <!-- Friendly Empty-Start Botanical Welcome Banner -->
+          <div id="overviewEmptyBanner" class="card empty-welcome-banner hidden">
+            <div class="empty-welcome-content">
+              <div class="empty-welcome-badge">بداية جديدة من الصفر</div>
+              <h2 class="empty-welcome-title">أهلاً بك في دفترك المالي الخاص</h2>
+              <p class="empty-welcome-desc">محفظتك جاهزة ونظيفة تماماً — أضف رصيد محفظتك الأول أو سجّل أول معاملة لتبدأ متابعة دخلك ومصاريفك بوضوح.</p>
+            </div>
+            <div class="empty-welcome-actions">
+              <button id="bannerAddWalletBtn" type="button" class="btn btn-secondary">إضافة محفظة / رصيد</button>
+              <button id="bannerAddTxBtn" type="button" class="btn btn-primary">تسجيل أول معاملة</button>
+            </div>
+          </div>
+
           <!-- KPI Strip -->
           <div class="kpi-grid">
             <article class="kpi-card kpi-card--balance">
@@ -1120,7 +1225,7 @@
           </div>
 
           <p class="auth-privacy-note">
-            بياناتك محمية بتشفير وصلاحيات Supabase RLS بحيث مفيش أي حد يقدر يشوف محفظتك غيرك، وأول ما تسجّل دخول بياناتك الحالية هتترفع تلقائياً لو حسابك جديد.
+            كل حساب له خزنته الخاصة والمشفّرة بصلاحيات Supabase RLS — بياناتك معزولة تماماً عن أي حساب آخر وتبدأ من الصفر.
           </p>
 
           <div id="authFormError" class="form-error" role="alert"></div>
