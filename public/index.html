@@ -91,6 +91,24 @@
             <input id="gatePasswordInput" type="password" dir="ltr" minlength="6" class="form-control" placeholder="••••••••" autocomplete="current-password" required>
           </div>
 
+          <div class="form-group">
+            <label for="gateCountrySelect" class="form-label">الدولة (تتحدد عملتك تلقائياً)</label>
+            <select id="gateCountrySelect" class="form-control">
+              <option value="EG">مصر (ج.م / EGP)</option>
+              <option value="SA">السعودية (ر.س / SAR)</option>
+              <option value="AE">الإمارات (د.إ / AED)</option>
+              <option value="KW">الكويت (د.ك / KWD)</option>
+              <option value="QA">قطر (ر.ق / QAR)</option>
+              <option value="BH">البحرين (د.ب / BHD)</option>
+              <option value="OM">عُمان (ر.ع / OMR)</option>
+              <option value="JO">الأردن (د.أ / JOD)</option>
+              <option value="MA">المغرب (د.م / MAD)</option>
+              <option value="US">أمريكا / دولي ($ / USD)</option>
+              <option value="EU">أوروبا (€ / EUR)</option>
+              <option value="GB">بريطانيا (£ / GBP)</option>
+            </select>
+          </div>
+
           <p class="auth-privacy-note">
             بيانات كل حساب مشفرة ومعزولة بصلاحيات Supabase RLS، وتبدأ محفظتك فارغة تماماً لتبنيها كما يناسبك.
           </p>
@@ -283,58 +301,32 @@
       <main class="main-content">
         <!-- ==================== VIEW 1: OVERVIEW ==================== -->
         <section id="view-overview" class="view is-active" aria-labelledby="pageTitle">
-          <!-- Elderly-Friendly One-Tap Hero Actions (Voice Auto-Add + Simple Expense/Income) -->
-          <div class="hero-quick-actions" id="quickHeroActions">
-            <button id="heroVoiceBtn" type="button" class="hero-action-btn hero-action-btn--voice">
-              <span class="hero-action-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <!-- Calm Unified Quick-Entry & Motivation Panel -->
+          <div class="card overview-quick-panel" id="quickHeroActions">
+            <div class="quick-panel-head">
+              <span class="psych-streak-pill" id="psychStreakBadge">🌱 بداية هادئة</span>
+              <p class="psych-message" id="psychMotivationMsg">متابعة مصاريفك خطوة بسيطة بتريح بالك طول الشهر.</p>
+            </div>
+
+            <div class="quick-panel-actions">
+              <button id="heroVoiceBtn" type="button" class="btn btn-primary quick-voice-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
                   <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
                   <line x1="12" y1="19" x2="12" y2="23"/>
                   <line x1="8" y1="23" x2="16" y2="23"/>
                 </svg>
-              </span>
-              <span class="hero-action-text">
-                <strong>سجّل بصوتك فوراً</strong>
-                <span id="heroVoiceHint">قل مثلاً: "دفعت 50 جنيه قهوة" وسنسجلها تلقائياً</span>
-              </span>
-            </button>
+                <span id="heroVoiceHint">سجّل بالصوت</span>
+              </button>
 
-            <button id="heroExpenseBtn" type="button" class="hero-action-btn hero-action-btn--expense">
-              <span class="hero-action-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 5v14M19 12l-7 7-7-7"/>
-                </svg>
-              </span>
-              <span class="hero-action-text">
-                <strong>صرفت فلوس</strong>
-                <span>سجّل مصروف جديد بسهولة</span>
-              </span>
-            </button>
+              <button id="heroExpenseBtn" type="button" class="btn quick-pill-expense">+ مصروف</button>
+              <button id="heroIncomeBtn" type="button" class="btn quick-pill-income">+ دخل</button>
+            </div>
 
-            <button id="heroIncomeBtn" type="button" class="hero-action-btn hero-action-btn--income">
-              <span class="hero-action-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 19V5M5 12l7-7 7 7"/>
-                </svg>
-              </span>
-              <span class="hero-action-text">
-                <strong>جالي دخل</strong>
-                <span>أضف مرتب أو مبلغ جديد</span>
-              </span>
-            </button>
-          </div>
-
-          <!-- Instant Smart Sentence Bar (Voice live status or quick natural-language entry) -->
-          <form id="heroQuickSentenceForm" class="card quick-sentence-card">
-            <input id="heroQuickSentenceInput" type="text" class="form-control" placeholder='أو اكتب جملة طبيعية هنا واضغط حفظ، مثال: "دفعت 200 جنيه صيانة عربية"' aria-label="إضافة معاملة بجملة طبيعية">
-            <button type="submit" class="btn btn-secondary">أضف تلقائياً</button>
-          </form>
-
-          <!-- Positive Behavioral Psychology & Streak Strip -->
-          <div id="psychMotivationStrip" class="card psych-strip">
-            <span class="psych-streak-pill" id="psychStreakBadge">🌱 بداية هادئة</span>
-            <p class="psych-message" id="psychMotivationMsg">متابعة مصاريفك خطوة بسيطة بتريح بالك طول الشهر.</p>
+            <form id="heroQuickSentenceForm" class="quick-sentence-row">
+              <input id="heroQuickSentenceInput" type="text" class="form-control" placeholder='أو اكتب بسرعة: "دفعت 50 قهوة" أو "200 صيانة عربية"' aria-label="إضافة معاملة بجملة طبيعية">
+              <button type="submit" class="btn btn-secondary btn-sm">أضف</button>
+            </form>
           </div>
 
           <!-- Daily Reminder In-App Banner -->
@@ -868,12 +860,34 @@
                 </button>
               </div>
               <div class="form-group" style="margin-top:12px;">
+                <label for="settingsCountrySelect" class="form-label">دولتك (بتظبط عملتك تلقائياً)</label>
+                <select id="settingsCountrySelect" class="form-control">
+                  <option value="EG">مصر (ج.م / EGP)</option>
+                  <option value="SA">السعودية (ر.س / SAR)</option>
+                  <option value="AE">الإمارات (د.إ / AED)</option>
+                  <option value="KW">الكويت (د.ك / KWD)</option>
+                  <option value="QA">قطر (ر.ق / QAR)</option>
+                  <option value="BH">البحرين (د.ب / BHD)</option>
+                  <option value="OM">عُمان (ر.ع / OMR)</option>
+                  <option value="JO">الأردن (د.أ / JOD)</option>
+                  <option value="MA">المغرب (د.م / MAD)</option>
+                  <option value="US">أمريكا / دولي ($ / USD)</option>
+                  <option value="EU">أوروبا (€ / EUR)</option>
+                  <option value="GB">بريطانيا (£ / GBP)</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-top:10px;">
                 <label for="settingsCurrencySelect" class="form-label">العملة الأساسية للتقارير</label>
                 <select id="settingsCurrencySelect" class="form-control">
                   <option value="EGP">جنيه مصري (ج.م / EGP)</option>
                   <option value="SAR">ريال سعودي (ر.س / SAR)</option>
                   <option value="AED">درهم إماراتي (د.إ / AED)</option>
                   <option value="KWD">دينار كويتي (د.ك / KWD)</option>
+                  <option value="QAR">ريال قطري (ر.ق / QAR)</option>
+                  <option value="BHD">دينار بحريني (د.ب / BHD)</option>
+                  <option value="OMR">ريال عُماني (ر.ع / OMR)</option>
+                  <option value="JOD">دينار أردني (د.أ / JOD)</option>
+                  <option value="MAD">درهم مغربي (د.م / MAD)</option>
                   <option value="USD">دولار أمريكي ($ / USD)</option>
                   <option value="EUR">يورو (€ / EUR)</option>
                   <option value="GBP">جنيه إسترليني (£ / GBP)</option>
@@ -999,6 +1013,39 @@
         </section>
       </main>
     </div>
+
+    <!-- Native-Style Mobile Bottom Navigation -->
+    <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="التنقل السريع">
+      <button type="button" class="bottom-nav-btn is-active" data-view="overview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/>
+        </svg>
+        <span>الرئيسية</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-view="transactions">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 17L17 7M7 7h10v10M4 20h16"/>
+        </svg>
+        <span>المعاملات</span>
+      </button>
+      <button id="bottomAddTxBtn" type="button" class="bottom-nav-add" aria-label="معاملة جديدة">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-view="budgets">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2v10l8.5 5"/><circle cx="12" cy="12" r="9"/>
+        </svg>
+        <span>الميزانية</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-view="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span>الإعدادات</span>
+      </button>
+    </nav>
   </div>
 
   <!-- ==================== MODALS ==================== -->
@@ -1040,43 +1087,19 @@
 
         <div class="form-row-2">
           <div class="form-group">
-            <label for="txTitleInput" class="form-label">الوصف</label>
-            <input id="txTitleInput" type="text" class="form-control" placeholder="مثال: طلبات السوبر ماركت" required>
-          </div>
-          <div class="form-group">
             <label for="txAmountInput" class="form-label">المبلغ</label>
-            <input id="txAmountInput" type="number" min="0.01" step="any" class="form-control tabular" placeholder="0.00" required>
+            <input id="txAmountInput" type="number" min="0.01" step="any" class="form-control tabular tx-amount-hero" placeholder="0" required>
+          </div>
+          <div class="form-group">
+            <label for="txTitleInput" class="form-label">في إيه؟ (اختياري)</label>
+            <input id="txTitleInput" type="text" class="form-control" placeholder="مثال: قهوة، طلبات بيت...">
           </div>
         </div>
 
         <div class="form-row-2">
-          <div class="form-group">
-            <label for="txCurrencySelect" class="form-label">العملة (للسفر أو العملات الأجنبية)</label>
-            <select id="txCurrencySelect" class="form-control">
-              <option value="EGP">جنيه مصري (EGP)</option>
-              <option value="SAR">ريال سعودي (SAR)</option>
-              <option value="AED">درهم إماراتي (AED)</option>
-              <option value="KWD">دينار كويتي (KWD)</option>
-              <option value="USD">دولار أمريكي (USD)</option>
-              <option value="EUR">يورو (EUR)</option>
-              <option value="GBP">جنيه إسترليني (GBP)</option>
-            </select>
-          </div>
-          <div id="txExchangeRateGroup" class="form-group hidden">
-            <label for="txExchangeRateInput" class="form-label">سعر الصرف للعملة الأساسية</label>
-            <input id="txExchangeRateInput" type="number" min="0.0001" step="any" class="form-control tabular" placeholder="50">
-            <span id="txConvertedHint" class="card-subtitle"></span>
-          </div>
-        </div>
-
-        <div class="form-row-2">
-          <div class="form-group">
-            <label for="txDateInput" class="form-label">التاريخ</label>
-            <input id="txDateInput" type="date" class="form-control tabular" required>
-          </div>
           <div id="txCategoryGroup" class="form-group">
             <div class="form-label-row">
-              <label for="txCategorySelect" class="form-label">الفئة</label>
+              <label for="txCategorySelect" class="form-label">القسم / الفئة</label>
               <button id="txNewCatToggleBtn" type="button" class="link-btn">+ فئة جديدة</button>
             </div>
             <select id="txCategorySelect" class="form-control"></select>
@@ -1085,42 +1108,75 @@
               <button id="txNewCatSaveBtn" type="button" class="btn btn-secondary btn-sm">إضافة</button>
             </div>
           </div>
-        </div>
-
-        <div class="form-row-2">
           <div class="form-group">
             <label id="txWalletLabel" for="txWalletSelect" class="form-label">المحفظة</label>
             <select id="txWalletSelect" class="form-control"></select>
           </div>
-          <div id="txToWalletGroup" class="form-group hidden">
-            <label for="txToWalletSelect" class="form-label">إلى المحفظة</label>
-            <select id="txToWalletSelect" class="form-control"></select>
-          </div>
         </div>
 
-        <div class="form-group">
-          <label for="txNoteInput" class="form-label">ملاحظة (اختياري)</label>
-          <input id="txNoteInput" type="text" class="form-control" placeholder="تفاصيل إضافية عن المعاملة...">
+        <div id="txToWalletGroup" class="form-group hidden">
+          <label for="txToWalletSelect" class="form-label">إلى المحفظة</label>
+          <select id="txToWalletSelect" class="form-control"></select>
         </div>
 
-        <div class="form-group">
-          <label for="txReceiptInput" class="form-label">صورة الفاتورة (اختياري)</label>
-          <div class="receipt-upload-row">
-            <label class="btn btn-secondary btn-sm" for="txReceiptInput">
-              <span>إرفاق صورة الفاتورة</span>
-            </label>
-            <input id="txReceiptInput" type="file" accept="image/*" capture="environment" hidden>
-            <div id="txReceiptPreviewWrap" class="receipt-preview-wrap hidden">
-              <img id="txReceiptPreviewImg" class="receipt-thumb" alt="معاينة الفاتورة">
-              <button id="txReceiptRemoveBtn" type="button" class="btn btn-ghost btn-sm">حذف الصورة</button>
+        <details id="txMoreDetails" class="tx-more-details">
+          <summary>خيارات إضافية (تاريخ مختلف، عملة سفر، صورة فاتورة)</summary>
+          <div class="tx-more-body">
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="txDateInput" class="form-label">التاريخ</label>
+                <input id="txDateInput" type="date" class="form-control tabular" required>
+              </div>
+              <div class="form-group">
+                <label for="txCurrencySelect" class="form-label">العملة (للسفر)</label>
+                <select id="txCurrencySelect" class="form-control">
+                  <option value="EGP">جنيه مصري (EGP)</option>
+                  <option value="SAR">ريال سعودي (SAR)</option>
+                  <option value="AED">درهم إماراتي (AED)</option>
+                  <option value="KWD">دينار كويتي (KWD)</option>
+                  <option value="QAR">ريال قطري (QAR)</option>
+                  <option value="BHD">دينار بحريني (BHD)</option>
+                  <option value="OMR">ريال عُماني (OMR)</option>
+                  <option value="JOD">دينار أردني (JOD)</option>
+                  <option value="MAD">درهم مغربي (MAD)</option>
+                  <option value="USD">دولار أمريكي (USD)</option>
+                  <option value="EUR">يورو (EUR)</option>
+                  <option value="GBP">جنيه إسترليني (GBP)</option>
+                </select>
+              </div>
             </div>
-          </div>
-        </div>
 
-        <label class="checkbox-row" for="txRecurringInput">
-          <input id="txRecurringInput" type="checkbox">
-          <span>معاملة متكررة شهرياً</span>
-        </label>
+            <div id="txExchangeRateGroup" class="form-group hidden">
+              <label for="txExchangeRateInput" class="form-label">سعر الصرف للعملة الأساسية</label>
+              <input id="txExchangeRateInput" type="number" min="0.0001" step="any" class="form-control tabular" placeholder="50">
+              <span id="txConvertedHint" class="card-subtitle"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="txNoteInput" class="form-label">ملاحظة (اختياري)</label>
+              <input id="txNoteInput" type="text" class="form-control" placeholder="تفاصيل إضافية...">
+            </div>
+
+            <div class="form-group">
+              <label for="txReceiptInput" class="form-label">صورة الفاتورة (اختياري)</label>
+              <div class="receipt-upload-row">
+                <label class="btn btn-secondary btn-sm" for="txReceiptInput">
+                  <span>إرفاق صورة الفاتورة</span>
+                </label>
+                <input id="txReceiptInput" type="file" accept="image/*" capture="environment" hidden>
+                <div id="txReceiptPreviewWrap" class="receipt-preview-wrap hidden">
+                  <img id="txReceiptPreviewImg" class="receipt-thumb" alt="معاينة الفاتورة">
+                  <button id="txReceiptRemoveBtn" type="button" class="btn btn-ghost btn-sm">حذف الصورة</button>
+                </div>
+              </div>
+            </div>
+
+            <label class="checkbox-row" for="txRecurringInput">
+              <input id="txRecurringInput" type="checkbox">
+              <span>معاملة متكررة شهرياً</span>
+            </label>
+          </div>
+        </details>
 
         <div id="txFormError" class="form-error" role="alert"></div>
 
@@ -1447,6 +1503,24 @@
           <div class="form-group">
             <label for="authPasswordInput" class="form-label">كلمة المرور (6 أحرف على الأقل)</label>
             <input id="authPasswordInput" type="password" dir="ltr" minlength="6" class="form-control" placeholder="••••••••" autocomplete="current-password" required>
+          </div>
+
+          <div class="form-group">
+            <label for="gateCountrySelect" class="form-label">الدولة (تتحدد عملتك تلقائياً)</label>
+            <select id="gateCountrySelect" class="form-control">
+              <option value="EG">مصر (ج.م / EGP)</option>
+              <option value="SA">السعودية (ر.س / SAR)</option>
+              <option value="AE">الإمارات (د.إ / AED)</option>
+              <option value="KW">الكويت (د.ك / KWD)</option>
+              <option value="QA">قطر (ر.ق / QAR)</option>
+              <option value="BH">البحرين (د.ب / BHD)</option>
+              <option value="OM">عُمان (ر.ع / OMR)</option>
+              <option value="JO">الأردن (د.أ / JOD)</option>
+              <option value="MA">المغرب (د.م / MAD)</option>
+              <option value="US">أمريكا / دولي ($ / USD)</option>
+              <option value="EU">أوروبا (€ / EUR)</option>
+              <option value="GB">بريطانيا (£ / GBP)</option>
+            </select>
           </div>
 
           <p class="auth-privacy-note">
