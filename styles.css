@@ -2728,3 +2728,215 @@ select.form-control {
     align-items: flex-start;
   }
 }
+
+/* ==========================================================================
+   Voice Entry, Receipt Attachment, Reminder Banner, App Lock & PDF Print
+   ========================================================================== */
+
+.voice-entry-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.voice-entry-bar .btn.is-listening {
+  background: var(--rose-soft);
+  border-color: var(--rose-border);
+  color: var(--rose);
+}
+
+.voice-status-text {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.receipt-upload-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.receipt-preview-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.receipt-thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-xs);
+  object-fit: cover;
+  border: 1px solid var(--border-strong);
+}
+
+.receipt-modal-body {
+  display: flex;
+  justify-content: center;
+  padding-top: 8px;
+}
+
+.receipt-full-img {
+  max-width: 100%;
+  max-height: 70vh;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+}
+
+.tx-receipt-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--sky-soft);
+  border: 1px solid var(--sky-border);
+  color: var(--sky);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.reminder-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 16px;
+  background: linear-gradient(135deg, var(--amber-soft) 0%, var(--bg-surface) 80%);
+  border-color: var(--amber-border);
+}
+
+.reminder-banner-text {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.88rem;
+  color: var(--text-primary);
+}
+
+.reminder-banner-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.app-lock-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: var(--bg-canvas);
+  background-image: var(--ambient-glow);
+}
+
+.app-lock-card {
+  width: 100%;
+  max-width: 390px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 30px 24px;
+  box-shadow: var(--shadow-modal);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.app-lock-title {
+  font-family: var(--font-editorial);
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.app-lock-form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.app-lock-input {
+  text-align: center;
+  font-size: 1.35rem;
+  letter-spacing: 0.35em;
+}
+
+.print-report-sheet {
+  display: none;
+}
+
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #111111 !important;
+  }
+
+  .auth-gate,
+  .app-shell,
+  .modal,
+  .app-lock-overlay,
+  .toast-container {
+    display: none !important;
+  }
+
+  .print-report-sheet {
+    display: block !important;
+    padding: 20px;
+    font-family: 'Cairo', Arial, sans-serif;
+    color: #1C2A21;
+    direction: rtl;
+  }
+
+  .print-report-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 2px solid #2D6A4F;
+    padding-bottom: 12px;
+    margin-bottom: 18px;
+  }
+
+  .print-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .print-kpi-box {
+    border: 1px solid #D5DDD6;
+    border-radius: 8px;
+    padding: 10px;
+  }
+
+  .print-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 18px;
+    font-size: 12px;
+  }
+
+  .print-table th,
+  .print-table td {
+    border: 1px solid #D5DDD6;
+    padding: 6px 8px;
+    text-align: right;
+  }
+
+  .print-table th {
+    background: #EFECE4;
+  }
+}
