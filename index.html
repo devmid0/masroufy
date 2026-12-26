@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#09090B">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="مصروفي">
+  <title>مصروفي — إدارة الميزانية والمصاريف الشخصية</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="القائمة الرئيسية">
+      <div class="sidebar-header">
+        <a href="#overview" class="brand" data-go-view="overview" aria-label="مصروفي - الرئيسية">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="2" y="2" width="32" height="32" rx="10" fill="url(#masroufyBrandBg)"/>
+              <rect x="2.5" y="2.5" width="31" height="31" rx="9.5" stroke="rgba(255,255,255,0.14)"/>
+              <path d="M9.5 14.5C9.5 12.8431 10.8431 11.5 12.5 11.5H23.5C25.1569 11.5 26.5 12.8431 26.5 14.5V22.5C26.5 24.1569 25.1569 25.5 23.5 25.5H12.5C10.8431 25.5 9.5 24.1569 9.5 22.5V14.5Z" stroke="#ECFDF5" stroke-width="1.8"/>
+              <path d="M9.5 16H26.5" stroke="#10B981" stroke-width="1.8"/>
+              <circle cx="22" cy="20.5" r="1.6" fill="#38BDF8"/>
+              <path d="M13 11.5L15.2 8.8C15.6 8.3 16.3 8.1 16.9 8.3L22.5 10.2" stroke="#10B981" stroke-width="1.7" stroke-linecap="round"/>
+              <defs>
+                <linearGradient id="masroufyBrandBg" x1="2" y1="2" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#17202A"/>
+                  <stop offset="1" stop-color="#0B1319"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <strong class="brand-name">مصروفي</strong>
+            <span class="brand-tagline">رفيقك المالي الذكي</span>
+          </span>
+        </a>
+        <button id="closeSidebarBtn" type="button" class="icon-btn sidebar-close-btn" aria-label="إغلاق القائمة">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="أقسام التطبيق">
+        <button type="button" class="nav-item is-active" data-view="overview">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="9" rx="2"/>
+              <rect x="14" y="3" width="7" height="5" rx="2"/>
+              <rect x="14" y="12" width="7" height="9" rx="2"/>
+              <rect x="3" y="16" width="7" height="5" rx="2"/>
+            </svg>
+          </span>
+          <span class="nav-label">النظرة العامة</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="transactions">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 17L17 7"/>
+              <path d="M7 7h10v10"/>
+              <path d="M4 20h16"/>
+            </svg>
+          </span>
+          <span class="nav-label">المعاملات</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="wallets">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7"/>
+              <circle cx="17" cy="13" r="1.2" fill="currentColor"/>
+            </svg>
+          </span>
+          <span class="nav-label">المحافظ والحسابات</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="budgets">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2v10l8.5 5"/>
+              <circle cx="12" cy="12" r="9"/>
+            </svg>
+          </span>
+          <span class="nav-label">الميزانيات</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="goals">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <circle cx="12" cy="12" r="5"/>
+              <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+            </svg>
+          </span>
+          <span class="nav-label">الأهداف والالتزامات</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="settings">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+          </span>
+          <span class="nav-label">الإعدادات والنسخ</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-tip">
+          <span class="sidebar-tip-badge">نظام محلي آمن</span>
+          <p class="sidebar-tip-text">بياناتك محفوظة محلياً ومستقلة، وتقدر تاخد نسخة احتياطية JSON في أي وقت.</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-shell">
+      <header class="topbar">
+        <div class="topbar-start">
+          <button id="mobileMenuBtn" type="button" class="icon-btn mobile-menu-btn" aria-label="فتح القائمة" aria-controls="sidebar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+          </button>
+          <div class="topbar-title-wrap">
+            <h1 id="pageTitle" class="page-title">النظرة العامة</h1>
+          </div>
+        </div>
+
+        <div class="topbar-controls">
+          <button id="cloudSyncPillBtn" type="button" class="cloud-pill" title="إدارة المزامنة السحابية">
+            <span class="cloud-pill-dot" aria-hidden="true"></span>
+            <span class="cloud-pill-label">اربط السحابة</span>
+          </button>
+
+          <div class="month-switcher" role="group" aria-label="تصفح الشهور">
+            <button id="prevMonthBtn" type="button" class="icon-btn month-nav-btn" aria-label="الشهر السابق" title="الشهر السابق">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 18l6-6-6-6"/>
+              </svg>
+            </button>
+            <select id="monthSelect" class="month-select tabular" aria-label="اختر الشهر"></select>
+            <button id="nextMonthBtn" type="button" class="icon-btn month-nav-btn" aria-label="الشهر التالي" title="الشهر التالي">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M15 18l-6-6 6-6"/>
+              </svg>
+            </button>
+          </div>
+
+          <button id="themeToggleBtn" type="button" class="icon-btn theme-toggle-btn" aria-label="تبديل المظهر" title="تبديل المظهر">
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </button>
+
+          <button id="quickAddTxBtn" type="button" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+            <span>معاملة جديدة</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <!-- ==================== VIEW 1: OVERVIEW ==================== -->
+        <section id="view-overview" class="view is-active" aria-labelledby="pageTitle">
+          <!-- KPI Strip -->
+          <div class="kpi-grid">
+            <article class="kpi-card kpi-card--balance">
+              <div class="kpi-head">
+                <span class="kpi-label">إجمالي الرصيد الحالي</span>
+                <span class="kpi-icon kpi-icon--sky" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7"/>
+                    <circle cx="17" cy="13" r="1" fill="currentColor"/>
+                  </svg>
+                </span>
+              </div>
+              <div id="kpiTotalBalance" class="kpi-value tabular">0 ج.م</div>
+              <div class="kpi-foot">
+                <span class="kpi-sub">مجموع أرصدة كل المحافظ</span>
+              </div>
+            </article>
+
+            <article class="kpi-card kpi-card--income">
+              <div class="kpi-head">
+                <span class="kpi-label">دخل الشهر</span>
+                <span class="kpi-icon kpi-icon--emerald" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 19V5M5 12l7-7 7 7"/>
+                  </svg>
+                </span>
+              </div>
+              <div id="kpiMonthIncome" class="kpi-value kpi-value--income tabular">0 ج.م</div>
+              <div class="kpi-foot">
+                <span class="kpi-sub">التدفقات الداخلة للشهر المحدد</span>
+              </div>
+            </article>
+
+            <article class="kpi-card kpi-card--expense">
+              <div class="kpi-head">
+                <span class="kpi-label">مصاريف الشهر</span>
+                <span class="kpi-icon kpi-icon--rose" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 5v14M19 12l-7 7-7-7"/>
+                  </svg>
+                </span>
+              </div>
+              <div id="kpiMonthExpense" class="kpi-value kpi-value--expense tabular">0 ج.م</div>
+              <div class="kpi-foot">
+                <span id="kpiMomBadge" class="mom-badge tabular">—</span>
+              </div>
+            </article>
+
+            <article class="kpi-card kpi-card--net">
+              <div class="kpi-head">
+                <span class="kpi-label">صافي الشهر ونسبة الادخار</span>
+                <span class="kpi-icon kpi-icon--amber" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 3v18h18"/>
+                    <path d="M7 15l4-4 4 3 5-6"/>
+                  </svg>
+                </span>
+              </div>
+              <div id="kpiMonthNet" class="kpi-value tabular">0 ج.م</div>
+              <div class="kpi-foot">
+                <span class="kpi-sub">معدل الادخار:</span>
+                <span id="kpiSavingsRate" class="savings-pill tabular">0%</span>
+              </div>
+            </article>
+          </div>
+
+          <!-- Safe-to-Spend Hero Card -->
+          <article class="card safe-spend-card">
+            <div class="safe-spend-header">
+              <div class="safe-spend-info">
+                <div class="card-title-row">
+                  <span class="status-dot status-dot--emerald" aria-hidden="true"></span>
+                  <h2 class="card-title">المتاح للصرف بأمان يومياً</h2>
+                </div>
+                <p id="safeToSpendMeta" class="safe-spend-meta tabular">جاري حساب الحد اليومي الآمن بناءً على سقف الشهر والالتزامات...</p>
+              </div>
+              <div class="safe-spend-amount-wrap">
+                <span class="safe-spend-caption">الحد اليومي المقترح</span>
+                <strong id="safeToSpendValue" class="safe-spend-value tabular">0 ج.م</strong>
+              </div>
+            </div>
+            <div class="progress-track progress-track--lg" aria-label="نسبة استهلاك السقف الشهري">
+              <div id="safeToSpendBar" class="progress-fill" style="width: 0%;"></div>
+            </div>
+          </article>
+
+          <!-- Charts Row -->
+          <div class="overview-charts-grid">
+            <article class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">توزيع المصاريف حسب الفئة</h2>
+                  <p class="card-subtitle">مرّر أو اضغط على أي قطاع لعرض التفاصيل</p>
+                </div>
+              </div>
+              <div class="donut-layout">
+                <div id="donutChartContainer" class="donut-chart-wrap">
+                  <div id="donutTooltip" class="chart-tooltip hidden" role="status"></div>
+                </div>
+                <div id="donutLegend" class="donut-legend"></div>
+              </div>
+            </article>
+
+            <article class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">الدخل والمصاريف — آخر 6 شهور</h2>
+                  <p class="card-subtitle">مقارنة التدفقات الشهرية بالدقة الرقمية</p>
+                </div>
+                <div class="chart-key">
+                  <span class="key-item"><i class="key-dot key-dot--income"></i>دخل</span>
+                  <span class="key-item"><i class="key-dot key-dot--expense"></i>مصاريف</span>
+                </div>
+              </div>
+              <div id="barChartContainer" class="bar-chart-wrap"></div>
+            </article>
+          </div>
+
+          <!-- Insights & Wallets Row -->
+          <div class="overview-split-grid">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">تنبيهات وتحليلات ذكية</h2>
+                  <p class="card-subtitle">ملخص سريع لصحتك المالية هذا الشهر</p>
+                </div>
+              </div>
+              <div id="insightsList" class="insights-list"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">ملخص المحافظ</h2>
+                  <p class="card-subtitle">أرصدة حساباتك الحالية</p>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" data-go-view="wallets">
+                  <span>كل المحافظ</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M15 18l-6-6 6-6"/>
+                  </svg>
+                </button>
+              </div>
+              <div id="overviewWalletsList" class="overview-wallets-list"></div>
+            </article>
+          </div>
+
+          <!-- Recent Transactions & Upcoming Commitments -->
+          <div class="overview-split-grid">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">أحدث المعاملات</h2>
+                  <p class="card-subtitle">آخر الحركات المسجلة في الشهر</p>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" data-go-view="transactions">
+                  <span>عرض السجل</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M15 18l-6-6 6-6"/>
+                  </svg>
+                </button>
+              </div>
+              <div id="recentTransactionsList" class="compact-list"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">الالتزامات والفواتير القادمة</h2>
+                  <p class="card-subtitle">تابع مواعيد السداد عشان متفوتش معاد</p>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" data-go-view="goals">
+                  <span>إدارة الالتزامات</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M15 18l-6-6 6-6"/>
+                  </svg>
+                </button>
+              </div>
+              <div id="upcomingCommitmentsList" class="compact-list"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 2: TRANSACTIONS ==================== -->
+        <section id="view-transactions" class="view" aria-labelledby="pageTitle">
+          <div class="view-toolbar card">
+            <div class="view-toolbar-top">
+              <div>
+                <h2 class="section-heading">سجل المعاملات</h2>
+                <p class="section-subheading">ابحث، فلتر، أو صدّر معاملاتك بصيغة CSV في أي وقت</p>
+              </div>
+              <div class="toolbar-actions">
+                <button id="exportCsvBtn" type="button" class="btn btn-secondary">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                  </svg>
+                  <span>تصدير CSV</span>
+                </button>
+                <button id="addTxBtn" type="button" class="btn btn-primary">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14"/>
+                  </svg>
+                  <span>إضافة معاملة</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="filters-grid">
+              <div class="filter-field filter-field--search">
+                <label class="sr-only" for="txSearchInput">بحث في المعاملات</label>
+                <div class="input-with-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"/>
+                    <path d="M21 21l-4.35-4.35"/>
+                  </svg>
+                  <input id="txSearchInput" type="search" class="form-control" placeholder="ابحث باسم المعاملة أو الملاحظة...">
+                </div>
+              </div>
+
+              <div class="filter-field">
+                <label class="sr-only" for="txTypeFilter">نوع المعاملة</label>
+                <select id="txTypeFilter" class="form-control">
+                  <option value="all">كل الأنواع</option>
+                  <option value="expense">مصروف</option>
+                  <option value="income">دخل</option>
+                  <option value="transfer">تحويل</option>
+                </select>
+              </div>
+
+              <div class="filter-field">
+                <label class="sr-only" for="txCategoryFilter">الفئة</label>
+                <select id="txCategoryFilter" class="form-control">
+                  <option value="all">كل الفئات</option>
+                </select>
+              </div>
+
+              <div class="filter-field">
+                <label class="sr-only" for="txWalletFilter">المحفظة</label>
+                <select id="txWalletFilter" class="form-control">
+                  <option value="all">كل المحافظ</option>
+                </select>
+              </div>
+
+              <div class="filter-field">
+                <label class="sr-only" for="txSortSelect">ترتيب حسب</label>
+                <select id="txSortSelect" class="form-control">
+                  <option value="date-desc">الأحدث أولاً</option>
+                  <option value="date-asc">الأقدم أولاً</option>
+                  <option value="amount-desc">الأعلى مبلغاً</option>
+                  <option value="amount-asc">الأقل مبلغاً</option>
+                </select>
+              </div>
+
+              <div class="filter-field filter-field--inline">
+                <label class="checkbox-pill" for="txMonthOnlyToggle">
+                  <input id="txMonthOnlyToggle" type="checkbox" checked>
+                  <span>الشهر المحدد فقط</span>
+                </label>
+                <button id="txResetFiltersBtn" type="button" class="btn btn-ghost btn-sm">إعادة ضبط</button>
+              </div>
+            </div>
+
+            <div class="tx-summary-bar">
+              <div class="summary-chip">
+                <span class="summary-chip-label">عدد المعاملات:</span>
+                <strong id="txFilteredCount" class="summary-chip-value tabular">0</strong>
+              </div>
+              <div class="summary-chip summary-chip--income">
+                <span class="summary-chip-label">إجمالي الدخل:</span>
+                <strong id="txFilteredTotalIncome" class="summary-chip-value tabular">0 ج.م</strong>
+              </div>
+              <div class="summary-chip summary-chip--expense">
+                <span class="summary-chip-label">إجمالي المصاريف:</span>
+                <strong id="txFilteredTotalExpense" class="summary-chip-value tabular">0 ج.م</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="card ledger-card">
+            <div id="transactionsList" class="transactions-list"></div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 3: WALLETS ==================== -->
+        <section id="view-wallets" class="view" aria-labelledby="pageTitle">
+          <div class="view-hero-bar card">
+            <div class="hero-stat">
+              <span class="hero-stat-label">صافي الأصول عبر كل المحافظ</span>
+              <strong id="walletsTotalNetWorth" class="hero-stat-value tabular">0 ج.م</strong>
+            </div>
+            <div class="toolbar-actions">
+              <button id="quickTransferBtn" type="button" class="btn btn-secondary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M17 3l4 4-4 4"/>
+                  <path d="M3 7h18"/>
+                  <path d="M7 21l-4-4 4-4"/>
+                  <path d="M21 17H3"/>
+                </svg>
+                <span>تحويل بين محفظتين</span>
+              </button>
+              <button id="addWalletBtn" type="button" class="btn btn-primary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14"/>
+                </svg>
+                <span>محفظة جديدة</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="walletsGrid" class="cards-grid cards-grid--3"></div>
+        </section>
+
+        <!-- ==================== VIEW 4: BUDGETS ==================== -->
+        <section id="view-budgets" class="view" aria-labelledby="pageTitle">
+          <div class="budgets-top-grid">
+            <div class="card budgets-summary-card">
+              <div class="card-header">
+                <div>
+                  <h2 class="section-heading">ملخص الميزانية الشهرية</h2>
+                  <p class="section-subheading">راقب سقف الصرف لكل فئة وتجنب التجاوز قبل نهاية الشهر</p>
+                </div>
+                <button id="addBudgetBtn" type="button" class="btn btn-primary">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14"/>
+                  </svg>
+                  <span>ميزانية فئة</span>
+                </button>
+              </div>
+
+              <div class="budget-stats-strip">
+                <div class="mini-stat">
+                  <span class="mini-stat-label">السقف الشهري</span>
+                  <strong id="budgetsTotalCap" class="mini-stat-value tabular">0 ج.م</strong>
+                </div>
+                <div class="mini-stat">
+                  <span class="mini-stat-label">المصروف الفعلي</span>
+                  <strong id="budgetsTotalSpent" class="mini-stat-value text-rose tabular">0 ج.م</strong>
+                </div>
+                <div class="mini-stat">
+                  <span class="mini-stat-label">المتبقي من السقف</span>
+                  <strong id="budgetsTotalRemaining" class="mini-stat-value text-emerald tabular">0 ج.م</strong>
+                </div>
+                <div class="mini-stat">
+                  <span class="mini-stat-label">المتاح يومياً</span>
+                  <strong id="budgetsSafeDaily" class="mini-stat-value text-sky tabular">0 ج.م</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="card cap-form-card">
+              <h3 class="card-title">تحديد السقف الشهري العام</h3>
+              <p class="card-subtitle">اكتب إجمالي الميزانية المستهدفة للشهر عشان نحسبلك الحد اليومي الآمن</p>
+              <form id="monthlyCapForm" class="cap-form">
+                <div class="form-group">
+                  <label for="monthlyCapInput" class="form-label">الحد الأقصى للمصاريف (ج.م)</label>
+                  <div class="cap-input-row">
+                    <input id="monthlyCapInput" type="number" min="0" step="any" class="form-control tabular" placeholder="مثال: 15000" required>
+                    <button type="submit" class="btn btn-secondary">حفظ السقف</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div id="budgetsGrid" class="cards-grid cards-grid--3"></div>
+        </section>
+
+        <!-- ==================== VIEW 5: GOALS & COMMITMENTS ==================== -->
+        <section id="view-goals" class="view" aria-labelledby="pageTitle">
+          <!-- Savings Goals -->
+          <div class="section-block">
+            <div class="section-header-bar card">
+              <div>
+                <h2 class="section-heading">أهداف الادخار</h2>
+                <p class="section-subheading">
+                  إجمالي المدخر في الأهداف:
+                  <strong id="goalsTotalSaved" class="text-emerald tabular">0 ج.م</strong>
+                </p>
+              </div>
+              <button id="addGoalBtn" type="button" class="btn btn-primary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14"/>
+                </svg>
+                <span>هدف ادخار جديد</span>
+              </button>
+            </div>
+            <div id="goalsGrid" class="cards-grid cards-grid--3"></div>
+          </div>
+
+          <!-- Recurring Commitments & Bills -->
+          <div class="section-block">
+            <div class="section-header-bar card">
+              <div>
+                <h2 class="section-heading">الالتزامات والأقساط الشهرية</h2>
+                <p class="section-subheading">
+                  غير المدفوع هذا الشهر:
+                  <strong id="commitmentsUnpaidTotal" class="text-amber tabular">0 ج.م</strong>
+                </p>
+              </div>
+              <button id="addCommitmentBtn" type="button" class="btn btn-secondary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14"/>
+                </svg>
+                <span>التزام جديد</span>
+              </button>
+            </div>
+            <div class="card">
+              <div id="commitmentsList" class="commitments-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 6: SETTINGS ==================== -->
+        <section id="view-settings" class="view" aria-labelledby="pageTitle">
+          <div class="settings-grid">
+            <article class="card settings-card settings-card--cloud">
+              <div class="settings-card-head">
+                <span class="settings-icon settings-icon--emerald" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+                  </svg>
+                </span>
+                <div>
+                  <h2 class="card-title">المزامنة السحابية وتطبيق الموبايل (Supabase Cloud)</h2>
+                  <p class="card-subtitle">اربط حسابك عشان تفتح مصروفي من اللابتوب والموبايل بنفس البيانات لحظياً</p>
+                </div>
+              </div>
+
+              <div class="cloud-status-banner">
+                <div class="cloud-status-main">
+                  <span class="cloud-pill-dot" aria-hidden="true"></span>
+                  <div>
+                    <strong id="cloudStatusTitle" class="cloud-status-title">وضع الكمبيوتر المحلي</strong>
+                    <p id="cloudStatusDesc" class="cloud-status-desc">بياناتك محفوظة محلياً حالياً — سجّل الدخول لمزامنتها تلقائياً مع السحابة والموبايل.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="cloud-actions-grid">
+                <button id="openAuthModalBtn" type="button" class="btn btn-primary">تسجيل الدخول / إنشاء حساب سحابي</button>
+                <button id="syncNowBtn" type="button" class="btn btn-secondary hidden">مزامنة فورية الآن</button>
+                <button id="pushLocalToCloudBtn" type="button" class="btn btn-secondary hidden">رفع بيانات الكمبيوتر للسحابة</button>
+                <button id="installPwaBtn" type="button" class="btn btn-secondary hidden">تثبيت التطبيق على الجهاز</button>
+                <button id="signOutCloudBtn" type="button" class="btn btn-ghost hidden">تسجيل الخروج</button>
+              </div>
+
+              <p class="pwa-install-hint">
+                <strong>لتثبيت مصروفي على الموبايل:</strong> من متصفح Safari على iPhone أو Chrome على Android اختار
+                <span>«الإضافة إلى الشاشة الرئيسية / Add to Home Screen»</span> وهيشتغل كتطبيق مستقل كامل حتى بدون إنترنت.
+              </p>
+            </article>
+
+            <article class="card settings-card">
+              <div class="settings-card-head">
+                <span class="settings-icon settings-icon--sky" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="4"/>
+                    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/>
+                  </svg>
+                </span>
+                <div>
+                  <h2 class="card-title">المظهر والواجهة</h2>
+                  <p class="card-subtitle">اختر الثيم المريح لعينك في أي وقت</p>
+                </div>
+              </div>
+              <div class="theme-choice-grid">
+                <button id="settingsThemeDarkBtn" type="button" class="theme-choice-btn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                  </svg>
+                  <span>الوضع الداكن</span>
+                </button>
+                <button id="settingsThemeLightBtn" type="button" class="theme-choice-btn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4"/>
+                    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/>
+                  </svg>
+                  <span>الوضع الفاتح</span>
+                </button>
+              </div>
+            </article>
+
+            <article class="card settings-card">
+              <div class="settings-card-head">
+                <span class="settings-icon settings-icon--emerald" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                  </svg>
+                </span>
+                <div>
+                  <h2 class="card-title">ملكية البيانات والنسخ الاحتياطي</h2>
+                  <p class="card-subtitle">صدّر بياناتك كاملة أو استورد نسخة محفوظة</p>
+                </div>
+              </div>
+              <div class="settings-actions-stack">
+                <button id="exportJsonBtn" type="button" class="btn btn-secondary">تصدير نسخة احتياطية (JSON)</button>
+                <button id="importJsonTriggerBtn" type="button" class="btn btn-secondary">استيراد نسخة احتياطية (JSON)</button>
+                <input id="importJsonInput" type="file" accept=".json,application/json" hidden>
+                <button id="exportAllCsvBtn" type="button" class="btn btn-ghost">تصدير كل المعاملات (CSV)</button>
+              </div>
+            </article>
+
+            <article class="card settings-card">
+              <div class="settings-card-head">
+                <span class="settings-icon settings-icon--amber" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <line x1="16" y1="13" x2="8" y2="13"/>
+                    <line x1="16" y1="17" x2="8" y2="17"/>
+                  </svg>
+                </span>
+                <div>
+                  <h2 class="card-title">إحصائيات قاعدة البيانات</h2>
+                  <p class="card-subtitle">نظرة على حجم سجلاتك الحالية</p>
+                </div>
+              </div>
+              <div id="settingsStatsSummary" class="settings-stats-summary tabular"></div>
+            </article>
+
+            <article class="card settings-card settings-card--danger">
+              <div class="settings-card-head">
+                <span class="settings-icon settings-icon--rose" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 6h18"/>
+                    <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                  </svg>
+                </span>
+                <div>
+                  <h2 class="card-title">إعادة تهيئة البيانات</h2>
+                  <p class="card-subtitle">ابدأ على نظافة أو جرّب التطبيق ببيانات مصرية جاهزة</p>
+                </div>
+              </div>
+              <div class="settings-actions-stack">
+                <button id="resetDemoBtn" type="button" class="btn btn-secondary">استعادة البيانات التجريبية المصرية</button>
+                <button id="resetEmptyBtn" type="button" class="btn btn-danger">مسح كل البيانات والبدء من الصفر</button>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 1. Transaction Modal -->
+  <div id="txModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="txModalTitle">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="txModalTitle" class="modal-title">إضافة معاملة</h2>
+        <button type="button" class="icon-btn modal-close" data-close-modal aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <form id="txForm" class="modal-form" novalidate>
+        <input id="txIdInput" type="hidden">
+        <input id="txTypeInput" type="hidden" value="expense">
+
+        <div class="tx-type-switcher" role="group" aria-label="نوع المعاملة">
+          <button type="button" class="tx-type-btn is-active" data-tx-type="expense">مصروف</button>
+          <button type="button" class="tx-type-btn" data-tx-type="income">دخل</button>
+          <button type="button" class="tx-type-btn" data-tx-type="transfer">تحويل</button>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="txTitleInput" class="form-label">الوصف</label>
+            <input id="txTitleInput" type="text" class="form-control" placeholder="مثال: طلبات السوبر ماركت" required>
+          </div>
+          <div class="form-group">
+            <label for="txAmountInput" class="form-label">المبلغ (ج.م)</label>
+            <input id="txAmountInput" type="number" min="0.01" step="any" class="form-control tabular" placeholder="0.00" required>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="txDateInput" class="form-label">التاريخ</label>
+            <input id="txDateInput" type="date" class="form-control tabular" required>
+          </div>
+          <div id="txCategoryGroup" class="form-group">
+            <label for="txCategorySelect" class="form-label">الفئة</label>
+            <select id="txCategorySelect" class="form-control"></select>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label id="txWalletLabel" for="txWalletSelect" class="form-label">المحفظة</label>
+            <select id="txWalletSelect" class="form-control"></select>
+          </div>
+          <div id="txToWalletGroup" class="form-group hidden">
+            <label for="txToWalletSelect" class="form-label">إلى المحفظة</label>
+            <select id="txToWalletSelect" class="form-control"></select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="txNoteInput" class="form-label">ملاحظة (اختياري)</label>
+          <input id="txNoteInput" type="text" class="form-control" placeholder="تفاصيل إضافية عن المعاملة...">
+        </div>
+
+        <label class="checkbox-row" for="txRecurringInput">
+          <input id="txRecurringInput" type="checkbox">
+          <span>معاملة متكررة شهرياً</span>
+        </label>
+
+        <div id="txFormError" class="form-error" role="alert"></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal>إلغاء</button>
+          <button id="txSubmitBtn" type="submit" class="btn btn-primary">حفظ المعاملة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Wallet Modal -->
+  <div id="walletModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="walletModalTitle">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-dialog modal-dialog--sm">
+      <div class="modal-header">
+        <h2 id="walletModalTitle" class="modal-title">إضافة محفظة</h2>
+        <button type="button" class="icon-btn modal-close" data-close-modal aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <form id="walletForm" class="modal-form" novalidate>
+        <input id="walletIdInput" type="hidden">
+
+        <div class="form-group">
+          <label for="walletNameInput" class="form-label">اسم المحفظة / الحساب</label>
+          <input id="walletNameInput" type="text" class="form-control" placeholder="مثال: فودافون كاش / كاش البيت" required>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="walletTypeSelect" class="form-label">نوع الحساب</label>
+            <select id="walletTypeSelect" class="form-control">
+              <option value="cash">كاش / نقدي</option>
+              <option value="bank">حساب بنكي</option>
+              <option value="ewallet">محفظة إلكترونية</option>
+              <option value="card">بطاقة ائتمان / خصم</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="walletInitialBalanceInput" class="form-label">الرصيد الافتتاحي (ج.م)</label>
+            <input id="walletInitialBalanceInput" type="number" step="any" class="form-control tabular" placeholder="0" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="walletColorInput" class="form-label">لون البطاقة</label>
+          <div class="color-picker-wrap">
+            <input id="walletColorInput" type="color" class="color-input" value="#10B981">
+            <span class="color-hint">لون مميز لتمييز المحفظة في التقارير</span>
+          </div>
+        </div>
+
+        <div id="walletFormError" class="form-error" role="alert"></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal>إلغاء</button>
+          <button id="walletSubmitBtn" type="submit" class="btn btn-primary">حفظ المحفظة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Budget Modal -->
+  <div id="budgetModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="budgetModalTitle">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-dialog modal-dialog--sm">
+      <div class="modal-header">
+        <h2 id="budgetModalTitle" class="modal-title">تحديد ميزانية فئة</h2>
+        <button type="button" class="icon-btn modal-close" data-close-modal aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <form id="budgetForm" class="modal-form" novalidate>
+        <input id="budgetIdInput" type="hidden">
+
+        <div class="form-group">
+          <label for="budgetCategorySelect" class="form-label">الفئة</label>
+          <select id="budgetCategorySelect" class="form-control"></select>
+        </div>
+
+        <div class="form-group">
+          <label for="budgetLimitInput" class="form-label">الحد الأقصى الشهري (ج.م)</label>
+          <input id="budgetLimitInput" type="number" min="1" step="any" class="form-control tabular" placeholder="مثال: 3500" required>
+        </div>
+
+        <div id="budgetFormError" class="form-error" role="alert"></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal>إلغاء</button>
+          <button id="budgetSubmitBtn" type="submit" class="btn btn-primary">حفظ الميزانية</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. Goal Modal -->
+  <div id="goalModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="goalModalTitle">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-dialog modal-dialog--sm">
+      <div class="modal-header">
+        <h2 id="goalModalTitle" class="modal-title">هدف ادخار جديد</h2>
+        <button type="button" class="icon-btn modal-close" data-close-modal aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <form id="goalForm" class="modal-form" novalidate>
+        <input id="goalIdInput" type="hidden">
+
+        <div class="form-group">
+          <label for="goalNameInput" class="form-label">اسم الهدف</label>
+          <input id="goalNameInput" type="text" class="form-control" placeholder="مثال: صندوق الطوارئ / لابتوب جديد" required>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="goalTargetInput" class="form-label">المبلغ المستهدف (ج.م)</label>
+            <input id="goalTargetInput" type="number" min="1" step="any" class="form-control tabular" placeholder="20000" required>
+          </div>
+          <div class="form-group">
+            <label for="goalSavedInput" class="form-label">المدخر حالياً (ج.م)</label>
+            <input id="goalSavedInput" type="number" min="0" step="any" class="form-control tabular" placeholder="0" required>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="goalDeadlineInput" class="form-label">تاريخ التحقيق المتوقع</label>
+            <input id="goalDeadlineInput" type="date" class="form-control tabular">
+          </div>
+          <div class="form-group">
+            <label for="goalColorInput" class="form-label">لون الهدف</label>
+            <div class="color-picker-wrap">
+              <input id="goalColorInput" type="color" class="color-input" value="#38BDF8">
+              <span class="color-hint">لون شريط التقدم</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="goalFormError" class="form-error" role="alert"></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal>إلغاء</button>
+          <button id="goalSubmitBtn" type="submit" class="btn btn-primary">حفظ الهدف</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. Goal Deposit Modal -->
+  <div id="goalDepositModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="goalDepositTitle">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-dialog modal-dialog--sm">
+      <div class="modal-header">
+        <h2 id="goalDepositTitle" class="modal-title">إيداع في هدف الادخار</h2>
+        <button type="button" class="icon-btn modal-close" data-close-modal aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <form id="goalDepositForm" class="modal-form" novalidate>
+        <input id="goalDepositIdInput" type="hidden">
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="goalDepositAmountInput" class="form-label">مبلغ الإيداع (ج.م)</label>
+            <input id="goalDepositAmountInput" type="number" min="0.01" step="any" class="form-control tabular" placeholder="500" required>
+          </div>
+          <div class="form-group">
+            <label for="goalDepositDateInput" class="form-label">التاريخ</label>
+            <input id="goalDepositDateInput" type="date" class="form-control tabular" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="goalDepositWalletSelect" class="form-label">السحب من محفظة</label>
+          <select id="goalDepositWalletSelect" class="form-control"></select>
+        </div>
+
+        <div class="form-group">
+          <label for="goalDepositNoteInput" class="form-label">ملاحظة (اختياري)</label>
+          <input id="goalDepositNoteInput" type="text" class="form-control" placeholder="إيداع شهري في الهدف...">
+        </div>
+
+        <div id="goalDepositFormError" class="form-error" role="alert"></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal>إلغاء</button>
+          <button id="goalDepositSubmitBtn" type="submit" class="btn btn-primary">تأكيد الإيداع</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 6. Commitment Modal -->
+  <div id="commitmentModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="commitmentModalTitle">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-dialog modal-dialog--sm">
+      <div class="modal-header">
+        <h2 id="commitmentModalTitle" class="modal-title">إضافة التزام شهري</h2>
+        <button type="button" class="icon-btn modal-close" data-close-modal aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <form id="commitmentForm" class="modal-form" novalidate>
+        <input id="commitmentIdInput" type="hidden">
+
+        <div class="form-group">
+          <label for="commitmentTitleInput" class="form-label">اسم الالتزام / الفاتورة</label>
+          <input id="commitmentTitleInput" type="text" class="form-control" placeholder="مثال: فاتورة الإنترنت / قسط الموبايل" required>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="commitmentAmountInput" class="form-label">المبلغ (ج.م)</label>
+            <input id="commitmentAmountInput" type="number" min="0.01" step="any" class="form-control tabular" placeholder="0.00" required>
+          </div>
+          <div class="form-group">
+            <label for="commitmentDueDayInput" class="form-label">يوم الاستحقاق بالشهر</label>
+            <input id="commitmentDueDayInput" type="number" min="1" max="31" class="form-control tabular" placeholder="15" required>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="commitmentKindSelect" class="form-label">النوع</label>
+            <select id="commitmentKindSelect" class="form-control">
+              <option value="bill">فاتورة</option>
+              <option value="installment">قسط</option>
+              <option value="subscription">اشتراك</option>
+              <option value="rent">إيجار</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="commitmentCategorySelect" class="form-label">الفئة</label>
+            <select id="commitmentCategorySelect" class="form-control"></select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="commitmentWalletSelect" class="form-label">المحفظة الافتراضية للسداد</label>
+          <select id="commitmentWalletSelect" class="form-control"></select>
+        </div>
+
+        <div class="form-group">
+          <label for="commitmentNoteInput" class="form-label">ملاحظة (اختياري)</label>
+          <input id="commitmentNoteInput" type="text" class="form-control" placeholder="رقم الحساب أو تفاصيل السداد...">
+        </div>
+
+        <div id="commitmentFormError" class="form-error" role="alert"></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal>إلغاء</button>
+          <button id="commitmentSubmitBtn" type="submit" class="btn btn-primary">حفظ الالتزام</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 7. Confirm Modal -->
+  <div id="confirmModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-dialog modal-dialog--xs">
+      <div class="modal-header">
+        <h2 id="confirmModalTitle" class="modal-title">تأكيد الإجراء</h2>
+        <button type="button" class="icon-btn modal-close" data-close-modal aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmModalMessage" class="confirm-message">هل أنت متأكد من تنفيذ هذا الإجراء؟</p>
+      </div>
+      <div class="modal-footer">
+        <button id="confirmCancelBtn" type="button" class="btn btn-ghost" data-close-modal>إلغاء</button>
+        <button id="confirmOkBtn" type="button" class="btn btn-danger">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. Cloud Auth & Sync Modal -->
+  <div id="authModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-dialog modal-dialog--sm">
+      <div class="modal-header">
+        <h2 id="authModalTitle" class="modal-title">المزامنة السحابية — مصروفي</h2>
+        <button type="button" class="icon-btn modal-close" data-close-modal aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div id="authGuestPanel">
+        <div class="auth-tabs" role="tablist" aria-label="تسجيل الدخول أو إنشاء حساب">
+          <button type="button" class="auth-tab-btn is-active" data-auth-mode="signin">تسجيل الدخول</button>
+          <button type="button" class="auth-tab-btn" data-auth-mode="signup">إنشاء حساب جديد</button>
+        </div>
+
+        <form id="authForm" class="modal-form" novalidate>
+          <div class="form-group">
+            <label for="authEmailInput" class="form-label">البريد الإلكتروني</label>
+            <input id="authEmailInput" type="email" dir="ltr" class="form-control" placeholder="name@example.com" autocomplete="email" required>
+          </div>
+
+          <div class="form-group">
+            <label for="authPasswordInput" class="form-label">كلمة المرور (6 أحرف على الأقل)</label>
+            <input id="authPasswordInput" type="password" dir="ltr" minlength="6" class="form-control" placeholder="••••••••" autocomplete="current-password" required>
+          </div>
+
+          <p class="auth-privacy-note">
+            بياناتك محمية بتشفير وصلاحيات Supabase RLS بحيث مفيش أي حد يقدر يشوف محفظتك غيرك، وأول ما تسجّل دخول بياناتك الحالية هتترفع تلقائياً لو حسابك جديد.
+          </p>
+
+          <div id="authFormError" class="form-error" role="alert"></div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" data-close-modal>إلغاء</button>
+            <button id="authSubmitBtn" type="submit" class="btn btn-primary">تسجيل الدخول والمزامنة</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="authConnectedPanel" class="auth-connected-panel hidden">
+        <div class="cloud-connected-box">
+          <span class="badge badge--ok">متصل بالسحابة</span>
+          <div class="cloud-connected-meta">
+            <span class="kpi-sub">الحساب المتصل:</span>
+            <strong id="authUserEmail" dir="ltr" class="cloud-email">—</strong>
+          </div>
+          <div class="cloud-connected-meta">
+            <span class="kpi-sub">آخر مزامنة ناجحة:</span>
+            <span id="authLastSync" class="tabular">—</span>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="modalSignOutBtn" type="button" class="btn btn-danger">تسجيل الخروج</button>
+          <button id="modalSyncNowBtn" type="button" class="btn btn-primary">مزامنة الآن</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="cloud.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
