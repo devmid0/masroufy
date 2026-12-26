@@ -1,19 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
     <linearGradient id="bgGrad" x1="32" y1="32" x2="480" y2="480" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#141E28"/>
-      <stop offset="1" stop-color="#09090B"/>
-    </linearGradient>
-    <linearGradient id="emeraldGrad" x1="120" y1="140" x2="392" y2="380" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#34D399"/>
-      <stop offset="1" stop-color="#059669"/>
+      <stop offset="0" stop-color="#2D6A4F"/>
+      <stop offset="1" stop-color="#1B4332"/>
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="124" fill="url(#bgGrad)"/>
-  <rect x="16" y="16" width="480" height="480" rx="110" stroke="#10B981" stroke-opacity="0.28" stroke-width="6"/>
-  <path d="M164 156L200 112C207 103 219 100 230 104L332 138" stroke="url(#emeraldGrad)" stroke-width="26" stroke-linecap="round"/>
-  <rect x="116" y="156" width="280" height="216" rx="44" fill="#111822" stroke="#ECFDF5" stroke-width="24"/>
-  <path d="M116 222H396" stroke="url(#emeraldGrad)" stroke-width="24"/>
-  <rect x="292" y="264" width="76" height="56" rx="22" fill="#0F172A" stroke="#38BDF8" stroke-width="16"/>
-  <circle cx="328" cy="292" r="13" fill="#38BDF8"/>
+  <rect x="16" y="16" width="480" height="480" rx="110" stroke="#F2EFE9" stroke-opacity="0.22" stroke-width="6"/>
+  <path d="M256 384V234" stroke="#F2EFE9" stroke-width="24" stroke-linecap="round"/>
+  <path d="M256 268C256 202 308 154 374 150C370 218 322 268 256 268Z" fill="#74C69D" stroke="#F2EFE9" stroke-width="18" stroke-linejoin="round"/>
+  <path d="M256 306C256 248 210 206 152 202C156 262 198 306 256 306Z" fill="#E9B44C" stroke="#F2EFE9" stroke-width="18" stroke-linejoin="round"/>
+  <path d="M174 384H338" stroke="#D8E2DC" stroke-width="24" stroke-linecap="round"/>
 </svg>

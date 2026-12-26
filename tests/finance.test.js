@@ -553,21 +553,38 @@ test('12. MasroufyCloud Supabase Auth header contract & Cloud Vault mutation par
   await client.init();
   assert.equal(client.canIntercept(), true, 'Standalone mode intercepts when /api/health is absent');
 
-  // Sign in as brand-new user -> should automatically migrate demo seed to Supabase via pushCloudVault!
+  // Sign in as brand-new user -> should start completely from scratch (empty vault, 1 default wallet)!
   const signInRes = await client.signIn('alfy@devaa.eg', 'secret123');
   assert.equal(signInRes.session.user.email, 'alfy@devaa.eg');
-  assert.ok(cloudVaultRow && Array.isArray(cloudVaultRow.vault_data.wallets), 'Initial vault migrated to Supabase');
-  assert.equal(cloudVaultRow.vault_data.wallets.length, 4);
+  assert.ok(cloudVaultRow && Array.isArray(cloudVaultRow.vault_data.wallets), 'Initial vault created in Supabase');
+  assert.equal(cloudVaultRow.vault_data.wallets.length, 1);
+  assert.equal(cloudVaultRow.vault_data.transactions.length, 0);
+  assert.equal(cloudVaultRow.vault_data.goals.length, 0);
+  assert.equal(cloudVaultRow.vault_data.commitments.length, 0);
 
   const currentYm = getCurrentMonth();
   const validDate = `${currentYm}-01`;
 
-  const stateBefore = await client.request('/api/state');
-  const cashBefore = stateBefore.wallets.find((w) => w.id === 'w_cash').balance;
-  const instapayBefore = stateBefore.wallets.find((w) => w.id === 'w_instapay').balance;
-  const goalBefore = stateBefore.goals.find((g) => g.id === 'g_emergency').savedAmount;
-  const unpaidCommitment = stateBefore.commitments.find((c) => !c.isPaidThisMonth);
-  const commitWalletBefore = stateBefore.wallets.find((w) => w.id === unpaidCommitment.walletId).balance;
+  // Create user's own wallet, goal, commitment, and transaction from scratch
+  await client.request('/api/wallets', {
+    method: 'POST',
+    body: { name: 'انستاباي', type: 'bank', initialBalance: 5000, color: '#2D6A4F' }
+  });
+  const stateWithWallet = await client.request('/api/state');
+  const instapayWallet = stateWithWallet.wallets.find((w) => w.name === 'انستاباي');
+  assert.ok(instapayWallet, 'User-created wallet exists');
+
+  const goalCreated = await client.request('/api/goals', {
+    method: 'POST',
+    body: { name: 'صندوق الطوارئ', targetAmount: 10000, savedAmount: 0, deadline: `${currentYm}-28` }
+  });
+
+  const commitCreated = await client.request('/api/commitments', {
+    method: 'POST',
+    body: { title: 'اشتراك النت', kind: 'bill', amount: 400, category: 'bills', walletId: instapayWallet.id, dueDay: 10 }
+  });
+
+  const goalBefore = goalCreated.goal.savedAmount;
 
   // 1) POST /api/transactions
   const txRes = await client.request('/api/transactions', {
@@ -584,46 +601,37 @@ test('12. MasroufyCloud Supabase Auth header contract & Cloud Vault mutation par
   assert.equal(txRes.transaction.amount, 350);
 
   // 2) POST /api/goals/:id/deposit
-  const depRes = await client.request('/api/goals/g_emergency/deposit', {
+  const depRes = await client.request(`/api/goals/${goalCreated.goal.id}/deposit`, {
     method: 'POST',
     body: {
       amount: 1000,
-      walletId: 'w_instapay',
+      walletId: instapayWallet.id,
       date: validDate
     }
   });
   assert.equal(depRes.goal.savedAmount, goalBefore + 1000);
 
   // 3) POST /api/commitments/:id/pay
-  const payRes = await client.request(`/api/commitments/${unpaidCommitment.id}/pay`, {
+  const payRes = await client.request(`/api/commitments/${commitCreated.commitment.id}/pay`, {
     method: 'POST',
     body: { month: currentYm }
   });
   assert.equal(payRes.commitment.lastPaidMonth, currentYm);
 
   // Verify cloud vault received every mutation & matches Node lib/analytics.js 100%!
-  assert.equal(cloudVaultRow.revision, 4); // 1 initial migration + 3 mutations
+  assert.equal(cloudVaultRow.revision, 7); // 1 initial empty + 3 creates + 3 mutations
   const cloudStateAfter = await client.request('/api/state');
   const nodeAnalyticsParity = buildAnalyticsState(cloudVaultRow.vault_data, currentYm);
 
   assert.equal(cloudStateAfter.kpis.totalBalance, nodeAnalyticsParity.kpis.totalBalance);
   assert.equal(cloudStateAfter.kpis.monthExpense, nodeAnalyticsParity.kpis.monthExpense);
-  assert.equal(
-    cloudStateAfter.wallets.find((w) => w.id === 'w_cash').balance,
-    cashBefore - 350 - (unpaidCommitment.walletId === 'w_cash' ? unpaidCommitment.amount : 0)
-  );
-  assert.equal(
-    cloudStateAfter.wallets.find((w) => w.id === 'w_instapay').balance,
-    instapayBefore - 1000 - (unpaidCommitment.walletId === 'w_instapay' ? unpaidCommitment.amount : 0)
-  );
-  if (unpaidCommitment.walletId !== 'w_cash' && unpaidCommitment.walletId !== 'w_instapay') {
-    assert.equal(
-      cloudStateAfter.wallets.find((w) => w.id === unpaidCommitment.walletId).balance,
-      commitWalletBefore - unpaidCommitment.amount
-    );
-  }
+  assert.equal(cloudStateAfter.wallets.find((w) => w.id === 'w_cash').balance, -350);
+  assert.equal(cloudStateAfter.wallets.find((w) => w.id === instapayWallet.id).balance, 5000 - 1000 - 400);
 
-  // Sign out clears session
+  // Sign out clears session & isolates user data from guest/standalone mode
   await client.signOut();
   assert.equal(client.getStatus().isAuthenticated, false);
+  const guestState = await client.request('/api/state');
+  assert.equal(guestState.wallets.length, 1);
+  assert.equal(guestState.transactions.length, 0);
 });
