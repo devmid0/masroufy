@@ -12,5 +12,10 @@
   "license": "MIT",
   "devDependencies": {
     "wrangler": "^4.177.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/core": "^9.2.1"
   }
 }

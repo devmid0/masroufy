@@ -875,6 +875,11 @@
     return round1(((current - previous) / previous) * 100);
   }
 
+  const INSIGHT_CURRENCY_SYMBOLS = {
+    EGP: 'ج.م', SAR: 'ر.س', AED: 'د.إ', KWD: 'د.ك', QAR: 'ر.ق',
+    BHD: 'د.ب', OMR: 'ر.ع', JOD: 'د.أ', MAD: 'د.م', USD: '$', EUR: '€', GBP: '£'
+  };
+
   function buildInsights({
     month,
     monthIncome,
@@ -883,7 +888,8 @@
     categoryBreakdown,
     budgets,
     commitments,
-    momComparison
+    momComparison,
+    currencyLabel = 'ج.م'
   }) {
     const insights = [];
 
@@ -906,7 +912,7 @@
         id: 'budget_exceeded',
         tone: 'danger',
         title: `تجاوزت ميزانية ${topExceeded.label}`,
-        text: `صرفت ${topExceeded.spent.toLocaleString('en-US')} ج.م من حد ${topExceeded.limit.toLocaleString('en-US')} ج.م (${topExceeded.percent}%). حاول تهدي الصرف في البند ده باقي الشهر.`
+        text: `صرفت ${topExceeded.spent.toLocaleString('en-US')} ${currencyLabel} من حد ${topExceeded.limit.toLocaleString('en-US')} ${currencyLabel} (${topExceeded.percent}%). حاول تهدي الصرف في البند ده باقي الشهر.`
       });
     } else if (warning.length > 0) {
       const topWarn = warning[0];
@@ -914,7 +920,7 @@
         id: 'budget_warning',
         tone: 'warning',
         title: `قربت من حد ${topWarn.label}`,
-        text: `استهلكت ${topWarn.percent}% من ميزانية ${topWarn.label}، فاضلك ${Math.max(0, topWarn.remaining).toLocaleString('en-US')} ج.م لحد آخر الشهر.`
+        text: `استهلكت ${topWarn.percent}% من ميزانية ${topWarn.label}، فاضلك ${Math.max(0, topWarn.remaining).toLocaleString('en-US')} ${currencyLabel} لحد آخر الشهر.`
       });
     }
 
@@ -924,7 +930,7 @@
         id: 'top_category',
         tone: 'info',
         title: `أعلى بند صرف: ${topCat.label}`,
-        text: `بند "${topCat.label}" واخد ${topCat.percent}% من إجمالي مصاريف الشهر (${topCat.amount.toLocaleString('en-US')} ج.م).`
+        text: `بند "${topCat.label}" واخد ${topCat.percent}% من إجمالي مصاريف الشهر (${topCat.amount.toLocaleString('en-US')} ${currencyLabel}).`
       });
     }
 
@@ -935,7 +941,7 @@
         id: 'unpaid_commitments',
         tone: 'warning',
         title: `${unpaidCommitments.length} التزامات لسه متسدّدتش`,
-        text: `عندك التزامات ثابتة بقيمة ${unpaidTotal.toLocaleString('en-US')} ج.م للشهر ده — اعمل حسابها في سيولة المحافظ.`
+        text: `عندك التزامات ثابتة بقيمة ${unpaidTotal.toLocaleString('en-US')} ${currencyLabel} للشهر ده — اعمل حسابها في سيولة المحافظ.`
       });
     }
 
@@ -945,14 +951,14 @@
           id: 'savings_strong',
           tone: 'success',
           title: `معدل ادخار ممتاز (${savingsRate}%)`,
-          text: `عاش! وفرت ${(monthIncome - monthExpense).toLocaleString('en-US')} ج.م من دخلك الشهر ده — تقدر تحوّل جزء منها لأهدافك الادخارية.`
+          text: `عاش! وفرت ${(monthIncome - monthExpense).toLocaleString('en-US')} ${currencyLabel} من دخلك الشهر ده — تقدر تحوّل جزء منها لأهدافك الادخارية.`
         });
       } else if (savingsRate < 0) {
         insights.push({
           id: 'deficit_alert',
           tone: 'danger',
           title: 'المصاريف أعلى من الدخل',
-          text: `مصاريف الشهر ده زادت عن الدخل بمقدار ${Math.abs(monthIncome - monthExpense).toLocaleString('en-US')} ج.م.`
+          text: `مصاريف الشهر ده زادت عن الدخل بمقدار ${Math.abs(monthIncome - monthExpense).toLocaleString('en-US')} ${currencyLabel}.`
         });
       }
     }
@@ -1184,6 +1190,9 @@
         return (b.createdAt || '').localeCompare(a.createdAt || '');
       });
 
+    const curCode = (rawState.settings && rawState.settings.currency) || 'EGP';
+    const currencyLabel = INSIGHT_CURRENCY_SYMBOLS[curCode] || curCode;
+
     const insights = buildInsights({
       month,
       monthIncome,
@@ -1192,7 +1201,8 @@
       categoryBreakdown,
       budgets,
       commitments,
-      momComparison
+      momComparison,
+      currencyLabel
     });
 
     const availableMonths = Array.from(monthSet).sort((a, b) => b.localeCompare(a));

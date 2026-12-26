@@ -1,0 +1,8 @@
+{
+  "appId": "com.devmido.masroufy",
+  "appName": "مصروفي",
+  "webDir": "public",
+  "server": {
+    "androidScheme": "https"
+  }
+}
