@@ -37,9 +37,29 @@
     SAR: 'ر.س',
     AED: 'د.إ',
     KWD: 'د.ك',
+    QAR: 'ر.ق',
+    BHD: 'د.ب',
+    OMR: 'ر.ع',
+    JOD: 'د.أ',
+    MAD: 'د.م',
     USD: '$',
     EUR: '€',
     GBP: '£'
+  };
+
+  const COUNTRY_TO_CURRENCY = {
+    EG: 'EGP',
+    SA: 'SAR',
+    AE: 'AED',
+    KW: 'KWD',
+    QA: 'QAR',
+    BH: 'BHD',
+    OM: 'OMR',
+    JO: 'JOD',
+    MA: 'MAD',
+    US: 'USD',
+    EU: 'EUR',
+    GB: 'GBP'
   };
 
   const DEFAULT_RATES_TO_EGP = {
@@ -47,10 +67,33 @@
     SAR: 13.3,
     AED: 13.6,
     KWD: 162,
+    QAR: 13.7,
+    BHD: 132.6,
+    OMR: 129.8,
+    JOD: 70.5,
+    MAD: 5,
     USD: 50,
     EUR: 54,
     GBP: 63
   };
+
+  function detectDefaultCountryFromTimezone() {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      if (tz.includes('Riyadh')) return 'SA';
+      if (tz.includes('Dubai')) return 'AE';
+      if (tz.includes('Kuwait')) return 'KW';
+      if (tz.includes('Qatar')) return 'QA';
+      if (tz.includes('Bahrain')) return 'BH';
+      if (tz.includes('Muscat')) return 'OM';
+      if (tz.includes('Amman')) return 'JO';
+      if (tz.includes('Casablanca')) return 'MA';
+      if (tz.includes('London')) return 'GB';
+      if (tz.startsWith('Europe/')) return 'EU';
+      if (tz.startsWith('America/')) return 'US';
+    } catch { /* ignore */ }
+    return 'EG';
+  }
 
   const appState = {
     data: null,
@@ -243,7 +286,7 @@
     if (!VIEW_TITLES[viewName]) return;
     appState.activeView = viewName;
 
-    document.querySelectorAll('.nav-item[data-view]').forEach((btn) => {
+    document.querySelectorAll('.nav-item[data-view], .bottom-nav-btn[data-view]').forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.view === viewName);
     });
     document.querySelectorAll('.view').forEach((sec) => {
@@ -1118,6 +1161,10 @@
 
   function renderSettingsView() {
     const data = appState.data;
+    const countrySel = $('settingsCountrySelect');
+    if (countrySel && data.settings) {
+      countrySel.value = data.settings.country || 'EG';
+    }
     const currencySel = $('settingsCurrencySelect');
     if (currencySel && data.settings) {
       currencySel.value = data.settings.currency || 'EGP';
@@ -1274,6 +1321,11 @@
       setTxReceiptPreview(null);
     }
     updateTxCurrencyPreview();
+    const moreDetails = $('txMoreDetails');
+    if (moreDetails) {
+      const hasExtra = Boolean(tx && ((tx.currency && tx.currency !== baseCur) || tx.receiptImage || tx.note || tx.recurring));
+      moreDetails.open = hasExtra;
+    }
 
     openModal('txModal');
   }
@@ -1533,9 +1585,12 @@
 
   // ==================== Event Bindings ====================
   function bindNavigationAndShell() {
-    document.querySelectorAll('.nav-item[data-view]').forEach((btn) => {
+    document.querySelectorAll('.nav-item[data-view], .bottom-nav-btn[data-view]').forEach((btn) => {
       btn.addEventListener('click', () => switchView(btn.dataset.view));
     });
+    if ($('bottomAddTxBtn')) {
+      $('bottomAddTxBtn').addEventListener('click', () => openTxModal());
+    }
 
     document.querySelectorAll('[data-go-view]').forEach((el) => {
       el.addEventListener('click', (e) => {
@@ -1707,6 +1762,20 @@
 
     if ($('exportPdfSettingsBtn')) {
       $('exportPdfSettingsBtn').addEventListener('click', exportMonthlyPdfReport);
+    }
+
+    if ($('settingsCountrySelect')) {
+      $('settingsCountrySelect').addEventListener('change', async (e) => {
+        const country = e.target.value;
+        const currency = COUNTRY_TO_CURRENCY[country] || 'EGP';
+        try {
+          await apiRequest('/api/settings', { method: 'PATCH', body: { country, currency } });
+          await loadState();
+          showToast(`تم ضبط الدولة وتحديث العملة تلقائياً إلى ${getCurrencyLabel(currency)} (${currency})`, 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
     }
 
     if ($('settingsCurrencySelect')) {
@@ -2571,6 +2640,11 @@
       });
     }
 
+    const gateCountryEl = $('gateCountrySelect');
+    if (gateCountryEl) {
+      gateCountryEl.value = detectDefaultCountryFromTimezone();
+    }
+
     // Auth Gate bindings (for standalone / GitHub Pages / Cloudflare)
     document.querySelectorAll('.auth-tab-btn[data-gate-mode]').forEach((btn) => {
       btn.addEventListener('click', () => setGateAuthMode(btn.dataset.gateMode));
@@ -2607,6 +2681,9 @@
               return;
             }
             $('gatePasswordInput').value = '';
+            const chosenCountry = ($('gateCountrySelect') && $('gateCountrySelect').value) || detectDefaultCountryFromTimezone();
+            const chosenCurrency = COUNTRY_TO_CURRENCY[chosenCountry] || 'EGP';
+            await apiRequest('/api/settings', { method: 'PATCH', body: { country: chosenCountry, currency: chosenCurrency } });
             updateAuthGateVisibility();
             await loadState(appState.selectedMonth);
             showToast('أهلاً بك! تم إنشاء حسابك الخاص وبدء محفظتك من الصفر.', 'success');
@@ -2632,6 +2709,11 @@
         appState.guestMode = true;
         try {
           sessionStorage.setItem(GUEST_MODE_KEY, '1');
+        } catch { /* ignore */ }
+        const chosenCountry = ($('gateCountrySelect') && $('gateCountrySelect').value) || detectDefaultCountryFromTimezone();
+        const chosenCurrency = COUNTRY_TO_CURRENCY[chosenCountry] || 'EGP';
+        try {
+          await apiRequest('/api/settings', { method: 'PATCH', body: { country: chosenCountry, currency: chosenCurrency } });
         } catch { /* ignore */ }
         updateAuthGateVisibility();
         await loadState(appState.selectedMonth);
@@ -3025,7 +3107,7 @@
           };
           rec.onend = () => {
             heroVoiceBtn.classList.remove('is-listening');
-            if (heroVoiceHint) heroVoiceHint.textContent = 'قل مثلاً: "دفعت 50 جنيه قهوة" وسنسجلها تلقائياً';
+            if (heroVoiceHint) heroVoiceHint.textContent = 'سجّل بالصوت';
           };
           try {
             rec.start();
