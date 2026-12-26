@@ -1713,6 +1713,12 @@ select.form-control {
 
 .cap-input-row .form-control {
   flex: 1;
+  min-width: 0;
+}
+
+.cap-input-row .btn {
+  width: auto;
+  flex-shrink: 0;
 }
 
 .budget-card,
@@ -1908,7 +1914,7 @@ select.form-control {
   gap: 10px;
 }
 
-.settings-actions-stack .btn {
+.settings-actions-stack > .btn {
   width: 100%;
   justify-content: center;
 }
