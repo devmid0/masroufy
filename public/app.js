@@ -2333,8 +2333,10 @@
     });
     const submitBtn = $('authSubmitBtn');
     const pwInput = $('authPasswordInput');
+    const userGroup = $('authUsernameGroup');
     const errEl = $('authFormError');
     if (errEl) errEl.textContent = '';
+    if (userGroup) userGroup.classList.toggle('hidden', appState.authMode !== 'signup');
     if (submitBtn) {
       submitBtn.textContent = appState.authMode === 'signup'
         ? 'إنشاء حساب سحابي جديد'
@@ -2352,8 +2354,10 @@
     });
     const submitBtn = $('gateSubmitBtn');
     const pwInput = $('gatePasswordInput');
+    const userGroup = $('gateUsernameGroup');
     const errEl = $('gateFormError');
     if (errEl) errEl.textContent = '';
+    if (userGroup) userGroup.classList.toggle('hidden', appState.gateAuthMode !== 'signup');
     if (submitBtn) {
       submitBtn.textContent = appState.gateAuthMode === 'signup'
         ? 'إنشاء حسابي والبدء من الصفر'
@@ -2412,17 +2416,18 @@
       if (pillBtn) pillBtn.classList.add(activeCls);
       if (cloudCard) cloudCard.classList.add(activeCls);
 
+      const displayName = status.username || status.user.email.split('@')[0] || 'حسابي';
       if (pillLabel) {
         if (status.syncInProgress) pillLabel.textContent = 'جاري المزامنة...';
         else if (status.pendingSync) pillLabel.textContent = 'بانتظار الإنترنت';
-        else pillLabel.textContent = status.user.email.split('@')[0] || 'حسابي';
+        else pillLabel.textContent = displayName;
       }
 
       const sidebarBadge = $('sidebarStatusBadge');
       const sidebarText = $('sidebarStatusText');
       const sidebarSignOut = $('sidebarSignOutBtn');
-      if (sidebarBadge) sidebarBadge.textContent = 'حساب خاص ومشفر';
-      if (sidebarText) sidebarText.textContent = `مسجل بحساب: ${status.user.email}`;
+      if (sidebarBadge) sidebarBadge.textContent = displayName;
+      if (sidebarText) sidebarText.textContent = `${status.user.email} · حساب خاص ومشفر`;
       if (sidebarSignOut) sidebarSignOut.classList.remove('hidden');
 
       if (statusTitle) {
@@ -2556,11 +2561,17 @@
         submitBtn.disabled = true;
         try {
           if (appState.authMode === 'signup') {
-            const res = await cloud.signUp(email, password);
+            const username = ($('authUsernameInput') && $('authUsernameInput').value.trim()) || '';
+            if (!username) {
+              errEl.textContent = 'اكتب اسم المستخدم أولاً';
+              submitBtn.disabled = false;
+              return;
+            }
+            const res = await cloud.signUp(email, password, { username });
             if (res.confirmationRequired) {
               setAuthMode('signin');
-              showToast('تم إنشاء الحساب! افحص بريدك الإلكتروني لتفعيل الحساب ثم سجّل الدخول', 'info');
-              errEl.textContent = `تم إرسال رابط التفعيل إلى ${res.email} — فعّله ثم اضغط تسجيل الدخول.`;
+              showToast('تم إنشاء الحساب! فعّل رابط الإيميل ثم سجّل الدخول هنا', 'info');
+              errEl.textContent = `تم إرسال رابط التفعيل إلى ${res.email}. افتح الإيميل واضغط التفعيل — ولو فتح صفحة فيها localhost فالتفعيل تم بالفعل؛ ارجع هنا واضغط تسجيل الدخول.`;
               return;
             }
             $('authPasswordInput').value = '';
@@ -2673,11 +2684,17 @@
         submitBtn.disabled = true;
         try {
           if (appState.gateAuthMode === 'signup') {
-            const res = await cloud.signUp(email, password);
+            const username = ($('gateUsernameInput') && $('gateUsernameInput').value.trim()) || '';
+            if (!username) {
+              errEl.textContent = 'اكتب اسم المستخدم أولاً';
+              submitBtn.disabled = false;
+              return;
+            }
+            const res = await cloud.signUp(email, password, { username });
             if (res.confirmationRequired) {
               setGateAuthMode('signin');
-              showToast('تم إنشاء الحساب! افحص بريدك الإلكتروني لتفعيل الحساب ثم سجّل الدخول', 'info');
-              errEl.textContent = `تم إرسال رابط التفعيل إلى ${res.email} — فعّله ثم اضغط تسجيل الدخول.`;
+              showToast('تم إنشاء الحساب! فعّل رابط الإيميل ثم سجّل الدخول هنا', 'info');
+              errEl.textContent = `تم إرسال رابط التفعيل إلى ${res.email}. افتح الإيميل واضغط التفعيل — ولو فتح صفحة فيها localhost فالتفعيل تم بالفعل؛ ارجع هنا واضغط تسجيل الدخول.`;
               return;
             }
             $('gatePasswordInput').value = '';

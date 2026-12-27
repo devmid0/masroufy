@@ -30,4 +30,4 @@ desktop.ini
 android/.gradle/
 android/build/
 android/app/build/
-*.apk
+/Masroufy.apk
