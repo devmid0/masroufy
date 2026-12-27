@@ -81,6 +81,11 @@
         </div>
 
         <form id="gateAuthForm" class="modal-form" novalidate>
+          <div id="gateUsernameGroup" class="form-group hidden">
+            <label for="gateUsernameInput" class="form-label">اسم المستخدم</label>
+            <input id="gateUsernameInput" type="text" class="form-control" placeholder="مثال: أحمد محمد" maxlength="50" autocomplete="name">
+          </div>
+
           <div class="form-group">
             <label for="gateEmailInput" class="form-label">البريد الإلكتروني</label>
             <input id="gateEmailInput" type="email" dir="ltr" class="form-control" placeholder="name@example.com" autocomplete="email" required>
@@ -123,6 +128,10 @@
         <button id="gateGuestBtn" type="button" class="btn btn-ghost btn-block auth-gate-guest-btn">
           المتابعة كضيف محلياً (على هذا المتصفح فقط)
         </button>
+
+        <a href="Masroufy.apk" download="Masroufy.apk" class="btn btn-secondary btn-block" style="margin-top:8px;">
+          تحميل تطبيق الأندرويد (APK)
+        </a>
       </div>
     </div>
   </section>
@@ -822,6 +831,7 @@
                 <button id="syncNowBtn" type="button" class="btn btn-secondary hidden">مزامنة فورية الآن</button>
                 <button id="pushLocalToCloudBtn" type="button" class="btn btn-secondary hidden">رفع بيانات الكمبيوتر للسحابة</button>
                 <button id="installPwaBtn" type="button" class="btn btn-secondary hidden">تثبيت التطبيق على الجهاز</button>
+                <a href="Masroufy.apk" download="Masroufy.apk" class="btn btn-secondary">تحميل تطبيق الأندرويد (APK)</a>
                 <button id="signOutCloudBtn" type="button" class="btn btn-ghost hidden">تسجيل الخروج</button>
               </div>
 
@@ -1495,6 +1505,11 @@
         </div>
 
         <form id="authForm" class="modal-form" novalidate>
+          <div id="authUsernameGroup" class="form-group hidden">
+            <label for="authUsernameInput" class="form-label">اسم المستخدم</label>
+            <input id="authUsernameInput" type="text" class="form-control" placeholder="مثال: أحمد محمد" maxlength="50" autocomplete="name">
+          </div>
+
           <div class="form-group">
             <label for="authEmailInput" class="form-label">البريد الإلكتروني</label>
             <input id="authEmailInput" type="email" dir="ltr" class="form-control" placeholder="name@example.com" autocomplete="email" required>

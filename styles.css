@@ -9,8 +9,8 @@
   --bg-surface: #18201B;
   --bg-elevated: #202B24;
   --bg-hover: #27342C;
-  --bg-topbar: rgba(17, 23, 20, 0.86);
-  --bg-backdrop: rgba(8, 12, 9, 0.72);
+  --bg-topbar: #111714;
+  --bg-backdrop: rgba(8, 12, 9, 0.78);
   --bg-tooltip: #222E27;
 
   --border-subtle: rgba(235, 229, 216, 0.09);
@@ -52,8 +52,8 @@
   --bg-surface: #FFFDF9;
   --bg-elevated: #EFECE4;
   --bg-hover: #E7E3D8;
-  --bg-topbar: rgba(246, 244, 239, 0.88);
-  --bg-backdrop: rgba(28, 42, 33, 0.42);
+  --bg-topbar: #F6F4EF;
+  --bg-backdrop: rgba(28, 42, 33, 0.50);
   --bg-tooltip: #1C2A21;
 
   --border-subtle: rgba(45, 62, 48, 0.10);
@@ -118,6 +118,7 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
+  -webkit-tap-highlight-color: transparent;
   overflow-x: clip;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
@@ -129,8 +130,8 @@ body {
 }
 
 body {
-  background-image: var(--ambient-glow);
-  background-attachment: fixed;
+  touch-action: manipulation;
+  overscroll-behavior-y: contain;
 }
 
 h1, h2, h3, h4, p, ul, ol {
@@ -233,10 +234,8 @@ table {
   position: fixed;
   inset: 0;
   background: var(--bg-backdrop);
-  backdrop-filter: blur(4px);
   z-index: 35;
   opacity: 0;
-  transition: opacity 220ms ease;
 }
 
 .sidebar-backdrop.is-open {
@@ -395,8 +394,6 @@ table {
   z-index: 25;
   min-height: var(--topbar-height);
   background: var(--bg-topbar);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--border-subtle);
   padding: 12px 24px;
   display: flex;
@@ -498,18 +495,6 @@ table {
 
 .view.is-active {
   display: block;
-  animation: viewFadeIn 220ms var(--ease-out);
-}
-
-@keyframes viewFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 /* ==========================================================================
@@ -654,7 +639,7 @@ table {
   border-radius: var(--radius-lg);
   padding: 20px;
   box-shadow: var(--shadow-card);
-  transition: border-color 180ms ease, background-color 180ms ease;
+  contain: layout style;
 }
 
 .card-header {
@@ -726,12 +711,17 @@ table {
   padding: 18px 20px;
   box-shadow: var(--shadow-card);
   overflow: hidden;
-  transition: transform 180ms var(--ease-out), border-color 180ms ease;
+  contain: layout style;
 }
 
-.kpi-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--border-strong);
+@media (hover: hover) {
+  .kpi-card {
+    transition: transform 160ms var(--ease-out), border-color 160ms ease;
+  }
+  .kpi-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--border-strong);
+  }
 }
 
 .kpi-head {
@@ -1988,19 +1978,12 @@ select.form-control {
 
 .modal.is-open {
   display: flex;
-  animation: modalFadeIn 180ms ease;
-}
-
-@keyframes modalFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
 }
 
 .modal-backdrop {
   position: absolute;
   inset: 0;
   background: var(--bg-backdrop);
-  backdrop-filter: blur(6px);
 }
 
 .modal-dialog {
@@ -2010,6 +1993,7 @@ select.form-control {
   max-width: 540px;
   max-height: 92dvh;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
@@ -2018,7 +2002,6 @@ select.form-control {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  animation: dialogPop 220ms var(--ease-out);
 }
 
 .modal-dialog--sm { max-width: 470px; }

@@ -1404,6 +1404,8 @@
     function getStatus() {
       const session = readSavedSession();
       const userId = session && session.user ? session.user.id : null;
+      const meta = session && session.user && session.user.user_metadata ? session.user.user_metadata : {};
+      const username = (meta.username || meta.full_name || (session && session.user && session.user.email ? session.user.email.split('@')[0] : '') || '').trim();
       const pendingSync = userId ? isPendingSync(userId) : false;
       const lastSyncAt = userId ? getLastSyncAt(userId) : null;
       let mode = 'local';
@@ -1416,6 +1418,7 @@
         mode,
         isAuthenticated: Boolean(session),
         user: session ? session.user : null,
+        username,
         pendingSync,
         syncInProgress,
         lastSyncAt,
@@ -1537,12 +1540,13 @@
       return data;
     }
 
-    async function signUp(email, password) {
+    async function signUp(email, password, options = {}) {
       const fetchFn = getFetch();
       if (!fetchFn) throw new Error('متصفحك لا يدعم الاتصال الشبكي');
 
       const cleanEmail = String(email || '').trim().toLowerCase();
       const cleanPassword = String(password || '');
+      const cleanUsername = String(options.username || '').trim().slice(0, 50) || cleanEmail.split('@')[0];
       if (!cleanEmail || !cleanEmail.includes('@')) {
         throw new Error('اكتب بريداً إلكترونياً صحيحاً');
       }
@@ -1550,10 +1554,25 @@
         throw new Error('كلمة المرور يجب أن تكون 6 أحرف على الأقل');
       }
 
-      const res = await fetchFn(`${supabaseUrl}/auth/v1/signup`, {
+      let redirectUrl = options.redirectTo || '';
+      if (!redirectUrl && typeof window !== 'undefined' && window.location && /^https?:$/i.test(window.location.protocol)) {
+        redirectUrl = `${window.location.origin}${window.location.pathname}`;
+      }
+      const signupUrl = redirectUrl
+        ? `${supabaseUrl}/auth/v1/signup?redirect_to=${encodeURIComponent(redirectUrl)}`
+        : `${supabaseUrl}/auth/v1/signup`;
+
+      const res = await fetchFn(signupUrl, {
         method: 'POST',
         headers: buildUnauthHeaders(),
-        body: JSON.stringify({ email: cleanEmail, password: cleanPassword })
+        body: JSON.stringify({
+          email: cleanEmail,
+          password: cleanPassword,
+          data: {
+            username: cleanUsername,
+            full_name: cleanUsername
+          }
+        })
       });
       const data = await parseSupabaseResponse(res);
 
@@ -2181,8 +2200,43 @@
       throw new ValidationError('المسار المطلوب غير موجود', 404);
     }
 
+    async function consumeAuthHashFromUrl() {
+      if (typeof window === 'undefined' || !window.location || !window.location.hash) return false;
+      const hash = window.location.hash.replace(/^#/, '');
+      if (!hash.includes('access_token=')) return false;
+      const params = new URLSearchParams(hash);
+      const accessToken = params.get('access_token');
+      const refreshToken = params.get('refresh_token') || '';
+      const expiresIn = Number(params.get('expires_in') || 3600);
+      if (!accessToken) return false;
+
+      const fetchFn = getFetch();
+      if (!fetchFn) return false;
+      try {
+        const res = await fetchFn(`${supabaseUrl}/auth/v1/user`, {
+          method: 'GET',
+          headers: buildAuthHeaders(accessToken)
+        });
+        if (!res.ok) return false;
+        const user = await res.json();
+        saveSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+          expires_in: expiresIn,
+          user
+        });
+        if (window.history && typeof window.history.replaceState === 'function') {
+          window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
     async function init() {
       await probeLocalBackend();
+      await consumeAuthHashFromUrl();
       const session = await getValidSession();
       if (session) {
         try {
